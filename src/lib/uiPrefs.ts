@@ -19,8 +19,6 @@ export interface UiPrefs {
   celebratedPwSteps: string[];
   /** command palette: most recently chosen item ids, newest first */
   recentCommands: string[];
-<<<<<<< Updated upstream
-=======
   /** M8: how sections that have step lessons open, the text or the animated steps */
   lessonMode?: 'read' | 'steps';
   /** long sections the reader opened with Read more, by "topicId:index" */
@@ -29,7 +27,6 @@ export interface UiPrefs {
   codingBankCollapsed?: boolean;
   /** the coding visualiser draws arrays as flat cells (2d) or as 3D blocks (3d) */
   traceView?: '2d' | '3d';
->>>>>>> Stashed changes
 }
 
 const KEY = 'qa-learn-ui-v1';

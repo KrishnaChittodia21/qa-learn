@@ -177,17 +177,6 @@ export default function PlaygroundPage() {
   const lines = active.code.split('\n').length;
 
   return (
-<<<<<<< Updated upstream
-    <div className="page">
-      <div className="topic-head">
-        <div className="eyebrow">Practice</div>
-        <h1>JavaScript Playground</h1>
-        <p className="lead">
-          Write any JavaScript, press Run and see the console output, printed the way Node prints it. Top-level <code>await</code>,
-          timers and promises work. Your snippets are saved in this browser.
-        </p>
-      </div>
-=======
     <div className="page pg-page">
       <div className="pg-bento">
         <section className="panel cut-lg pg-hero rise" style={{ '--i': 0 } as CSSProperties}>
@@ -215,43 +204,43 @@ export default function PlaygroundPage() {
             </div>
           </div>
         </section>
->>>>>>> Stashed changes
 
-      <div className="pg-tabs">
-        {state.snippets.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className={`chip ${s.id === active.id ? 'on' : ''}`}
-            onClick={() => {
-              setState((x) => ({ ...x, active: s.id }));
-              setResult(null);
-              setRenaming(false);
-            }}
-          >
-            {s.name}
-          </button>
-        ))}
-        <button type="button" className="chip" onClick={() => addSnippet(`Snippet ${state.snippets.length + 1}`, '')}>
-          + New
-        </button>
-        <select
-          className="pg-examples"
-          value=""
-          onChange={(e) => {
-            const ex = EXAMPLES.find((x) => x.name === e.target.value);
-            if (ex) addSnippet(ex.name, ex.code);
-          }}
-          aria-label="Open an example"
-        >
-          <option value="">Open an example…</option>
-          {EXAMPLES.map((ex) => (
-            <option key={ex.name} value={ex.name}>
-              {ex.name}
-            </option>
+        <div className="panel flat pg-tabs rise" style={{ '--i': 1 } as CSSProperties} role="group" aria-label="Snippets">
+          {state.snippets.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={`chip ${s.id === active.id ? 'on' : ''}`}
+              aria-pressed={s.id === active.id}
+              onClick={() => {
+                setState((x) => ({ ...x, active: s.id }));
+                setResult(null);
+                setRenaming(false);
+              }}
+            >
+              <span>{s.name}</span>
+            </button>
           ))}
-        </select>
-      </div>
+          <button type="button" className="chip" onClick={() => addSnippet(`Snippet ${state.snippets.length + 1}`, '')}>
+            <Plus size={13} aria-hidden="true" /> New
+          </button>
+          <select
+            className="pg-examples"
+            value=""
+            onChange={(e) => {
+              const ex = EXAMPLES.find((x) => x.name === e.target.value);
+              if (ex) addSnippet(ex.name, ex.code);
+            }}
+            aria-label="Open an example"
+          >
+            <option value="">Open an example…</option>
+            {EXAMPLES.map((ex) => (
+              <option key={ex.name} value={ex.name}>
+                {ex.name}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <section className="panel cx-ed pg-editor" data-theme="dark" aria-label="Editor">
           <div className="cx-ed-tabs">

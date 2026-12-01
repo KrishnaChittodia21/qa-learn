@@ -84,43 +84,6 @@ const PRIMARY: NavItem[] = [
 const TOOLS: NavItem[] = [
   { to: '/shorts', label: 'Shorts', icon: Clapperboard, match: (p) => p.startsWith('/shorts') || p.startsWith('/short/') },
   { to: '/saved', label: 'Saved', icon: Star, match: (p) => p.startsWith('/saved') },
-  { to: '/playground', label: 'Playground', icon: Terminal, match: (p) => p.startsWith('/playground') },
-  { to: '/companies', label: 'Company Qs', icon: Building2, match: (p) => p.startsWith('/companies') },
-  { to: '/settings', label: 'Settings', icon: SlidersHorizontal, match: (p) => p.startsWith('/settings') },
-];
-const DOCK = PRIMARY.slice(0, 4);
-const MORE = [...PRIMARY.slice(4), ...TOOLS];
-
-<<<<<<< Updated upstream
-/** below this width the main nav and the syllabus live in a drawer */
-const isCompact = () => window.matchMedia('(max-width: 1099px)').matches;
-=======
-type Icon = ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true'; strokeWidth?: number }>;
-interface NavItem {
-  to: string;
-  label: string;
-  /** short label for the mobile dock */
-  dock?: string;
-  icon: Icon;
-  /** extra paths that count as "this section" (e.g. a coding problem belongs to Coding) */
-  match: (path: string) => boolean;
-}
-
-/** primary instruments, in the mockup's order (numbered 01–07 in the rail) */
-const PRIMARY: NavItem[] = [
-  { to: '/', label: 'Dashboard', dock: 'Home', icon: LayoutDashboard, match: (p) => p === '/' },
-  { to: '/syllabus', label: 'Syllabus', icon: ListTree, match: (p) => p === '/syllabus' || p.startsWith('/topic/') },
-  { to: '/track', label: 'Track', icon: Crosshair, match: (p) => p === '/track' },
-  { to: '/coding', label: 'Coding', icon: Code2, match: (p) => p.startsWith('/coding') },
-  { to: '/pw-lab', label: 'Playwright Lab', dock: 'Lab', icon: FlaskConical, match: (p) => p.startsWith('/pw-lab') },
-  { to: '/roadmap', label: 'Roadmap', icon: Route, match: (p) => p.startsWith('/roadmap') },
-  { to: '/weak-areas', label: 'Weak areas', icon: TriangleAlert, match: (p) => p.startsWith('/weak-areas') || p.startsWith('/practice') },
-  { to: '/achievements', label: 'Achievements', icon: Award, match: (p) => p.startsWith('/achievements') },
-];
-/** secondary tools (rail group "Tools"; the mobile "More" sheet holds these + the primary items without a dock slot) */
-const TOOLS: NavItem[] = [
-  { to: '/shorts', label: 'Shorts', icon: Clapperboard, match: (p) => p.startsWith('/shorts') || p.startsWith('/short/') },
-  { to: '/saved', label: 'Saved', icon: Star, match: (p) => p.startsWith('/saved') },
   { to: '/playground', label: 'Scratchpad', icon: Terminal, match: (p) => p.startsWith('/playground') },
   { to: '/companies', label: 'Company Qs', icon: Building2, match: (p) => p.startsWith('/companies') },
   { to: '/settings', label: 'Settings', icon: SlidersHorizontal, match: (p) => p.startsWith('/settings') },
@@ -171,7 +134,6 @@ function activitySignal(p: Progress, n: number, now = new Date()) {
 
 const fmtDate = (d: Date) =>
   `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })} ${d.getFullYear()}`;
->>>>>>> Stashed changes
 
 export default function Layout() {
   const p = useProgress();
