@@ -171,6 +171,7 @@ export default function PlaygroundPage() {
   }, []);
 
   return (
+<<<<<<< Updated upstream
     <div className="page">
       <div className="topic-head">
         <div className="eyebrow">Practice</div>
@@ -180,6 +181,35 @@ export default function PlaygroundPage() {
           timers and promises work. Your snippets are saved in this browser.
         </p>
       </div>
+=======
+    <div className="page pg-page">
+      <div className="pg-bento">
+        <section className="panel cut-lg pg-hero rise" style={{ '--i': 0 } as CSSProperties}>
+          <div>
+            <span className="chip holo">Sandbox</span>
+            <h1>
+              JavaScript <span className="outline">scratchpad</span>
+            </h1>
+            <p className="lede">
+              Write any JavaScript, press <b>Run</b> and see the console output, printed the way Node prints it. Top-level{' '}
+              <code className="inline-code">await</code>, timers and promises work. Your snippets are saved in this browser.
+            </p>
+          </div>
+          <div className="pg-hero-stats">
+            <div className="readout">
+              <span className="mlabel">Snippets</span>
+              <span className="num">{state.snippets.length}</span>
+            </div>
+            <div className="readout">
+              <span className="mlabel">Last run</span>
+              <span className="num">
+                {result && !result.timedOut ? result.ms : '—'}
+                <small>ms</small>
+              </span>
+            </div>
+          </div>
+        </section>
+>>>>>>> Stashed changes
 
       <div className="pg-tabs">
         {state.snippets.map((s) => (

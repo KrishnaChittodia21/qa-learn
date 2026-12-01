@@ -1,4 +1,9 @@
+<<<<<<< Updated upstream
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+=======
+import { Component, Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+>>>>>>> Stashed changes
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { COMPANY_BY_TOPIC, PHASES, TOPICS, TOPIC_BY_ID } from '../content';
 import { CompanyCard } from '../components/CompanyCard';
@@ -23,12 +28,21 @@ import { NextUp } from '../components/NextUp';
 import { ProgressRing } from '../components/ProgressRing';
 import { TAB_META, loopTabs, tabLabel, type TabId } from '../lib/studyLoop';
 import { celebrate } from '../lib/celebrate';
+<<<<<<< Updated upstream
 import { BookOpen, Lightbulb, PlayCircle, Zap } from 'lucide-react';
+=======
+import { hasPlayground } from '../playground/registry';
+import { ArrowRight, BookOpen, ChevronDown, Footprints, Lightbulb, Play, PlayCircle, RotateCcw, Zap } from 'lucide-react';
+>>>>>>> Stashed changes
 
-const TAB_IDS: TabId[] = ['learn', 'code', 'interview', 'envelope', 'cheat', 'exam', 'company'];
+const TAB_IDS: TabId[] = ['learn', 'playground', 'code', 'interview', 'envelope', 'cheat', 'exam', 'company'];
+
+// the 3D playground engine (GSAP + canvas) and the topic's model load only when the Playground tab opens
+const Playground = lazy(() => import('../playground/Playground'));
 
 const FOOTER_LEAD: Record<TabId, string> = {
   learn: 'Finished reading?',
+  playground: 'Played with the model?',
   code: 'Labs done?',
   interview: 'Rated every question?',
   envelope: 'Drills done?',
@@ -50,8 +64,12 @@ export default function TopicPage() {
       </div>
     );
   }
+<<<<<<< Updated upstream
   const tab = TAB_IDS.find((t) => t === params.get('tab')) ?? 'learn';
   const phase = PHASES.find((ph) => ph.id === topic.phase);
+=======
+  const tab = TAB_IDS.find((t) => t === params.get('tab') && (t !== 'playground' || hasPlayground(topic.id))) ?? 'learn';
+>>>>>>> Stashed changes
   const idx = TOPICS.findIndex((t) => t.id === topic.id);
   const prev = TOPICS[idx - 1];
   const next = TOPICS[idx + 1];
@@ -72,6 +90,7 @@ export default function TopicPage() {
         <div className="eyebrow">
           Phase {phase?.number} · {phase?.title}
         </div>
+<<<<<<< Updated upstream
         <h1>{topic.title}</h1>
         <p className="lead">{topic.subtitle}</p>
         <div className="row wrap gap-s">
@@ -91,6 +110,38 @@ export default function TopicPage() {
               ))}
             </ul>
           </details>
+=======
+
+        {tab === 'learn' ? (
+          <LearnTab topic={topic} onSelect={selectTab} locks={locks} />
+        ) : (
+          <div className="tp-body" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+            {tab === 'playground' && (
+              <Suspense fallback={<div className="viz-loading">Loading the 3D playground…</div>}>
+                <Playground topicId={topic.id} topicTitle={topic.title} />
+              </Suspense>
+            )}
+            {tab === 'code' && <CodeTab topic={topic} />}
+            {tab === 'interview' && (locks.interview ? <StudyLock topic={topic} what="interview questions" /> : <InterviewTab topic={topic} />)}
+            {tab === 'envelope' && topic.envelopeQuestions.map((q, i) => <EnvelopeCard key={q.id} q={q} n={i + 1} />)}
+            {tab === 'cheat' && <CheatSheet topic={topic} />}
+            {tab === 'exam' && (locks.exam ? <StudyLock topic={topic} what="exam" /> : <ExamIntro topic={topic} />)}
+            {tab === 'company' && (
+              <div className="tp-company">
+                <div className="tp-callout run">
+                  <span className="mlabel">Field reports</span>
+                  Questions candidates reported being asked at named companies about this topic. Each links to its source. See every
+                  company&apos;s questions on the <Link to="/companies">Company Questions</Link> page.
+                </div>
+                {(COMPANY_BY_TOPIC.get(topic.id) ?? []).map((q) => (
+                  <CompanyCard key={q.id} q={q} showTopic={false} />
+                ))}
+              </div>
+            )}
+            <TabFooter topic={topic} tab={tab} next={next} onSelect={selectTab} />
+            <TopicPager topic={topic} prev={prev} next={next} />
+          </div>
+>>>>>>> Stashed changes
         )}
         <div className="topic-progress">
           <ProgressRing value={topicCompletion(p, topic)} size={40} tone={topicCompletion(p, topic) === 100 ? 'good' : 'accent'} />
@@ -645,7 +696,8 @@ class VizErrorBoundary extends Component<{ title: string; children: ReactNode },
 /** "Next up" footer at the end of every tab: the next step of the loop, or the next topic. */
 function TabFooter({ topic, tab, next, onSelect }: { topic: Topic; tab: TabId; next?: Topic; onSelect: (t: TabId) => void }) {
   const loop = loopTabs(topic);
-  const after: TabId | undefined = tab === 'cheat' ? 'exam' : loop[loop.indexOf(tab) + 1];
+  // the extras sit beside the loop: after the Cheat Sheet comes the exam, after the Playground the first practice step
+  const after: TabId | undefined = tab === 'cheat' ? 'exam' : tab === 'playground' ? (loop[1] ?? 'exam') : loop[loop.indexOf(tab) + 1];
   if (after) {
     return <NextUp lead={FOOTER_LEAD[tab]} label={`Next: ${tabLabel(topic, after)}`} onClick={() => onSelect(after)} />;
   }

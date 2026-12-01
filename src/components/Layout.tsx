@@ -45,8 +45,87 @@ function typingInField(e: KeyboardEvent) {
 
 const STATUS_LABEL = { new: 'not started', 'in-progress': 'in progress', passed: 'passed' } as const;
 
+<<<<<<< Updated upstream
 /** below this width the main nav and the syllabus live in a drawer */
 const isCompact = () => window.matchMedia('(max-width: 1099px)').matches;
+=======
+type Icon = ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true'; strokeWidth?: number }>;
+interface NavItem {
+  to: string;
+  label: string;
+  /** short label for the mobile dock */
+  dock?: string;
+  icon: Icon;
+  /** extra paths that count as "this section" (e.g. a coding problem belongs to Coding) */
+  match: (path: string) => boolean;
+}
+
+/** primary instruments, in the mockup's order (numbered 01–07 in the rail) */
+const PRIMARY: NavItem[] = [
+  { to: '/', label: 'Dashboard', dock: 'Home', icon: LayoutDashboard, match: (p) => p === '/' },
+  { to: '/syllabus', label: 'Syllabus', icon: ListTree, match: (p) => p === '/syllabus' || p.startsWith('/topic/') },
+  { to: '/track', label: 'Track', icon: Crosshair, match: (p) => p === '/track' },
+  { to: '/coding', label: 'Coding', icon: Code2, match: (p) => p.startsWith('/coding') },
+  { to: '/pw-lab', label: 'Playwright Lab', dock: 'Lab', icon: FlaskConical, match: (p) => p.startsWith('/pw-lab') },
+  { to: '/roadmap', label: 'Roadmap', icon: Route, match: (p) => p.startsWith('/roadmap') },
+  { to: '/weak-areas', label: 'Weak areas', icon: TriangleAlert, match: (p) => p.startsWith('/weak-areas') || p.startsWith('/practice') },
+  { to: '/achievements', label: 'Achievements', icon: Award, match: (p) => p.startsWith('/achievements') },
+];
+/** secondary tools (rail group "Tools"; the mobile "More" sheet holds these + the primary items without a dock slot) */
+const TOOLS: NavItem[] = [
+  { to: '/shorts', label: 'Shorts', icon: Clapperboard, match: (p) => p.startsWith('/shorts') || p.startsWith('/short/') },
+  { to: '/saved', label: 'Saved', icon: Star, match: (p) => p.startsWith('/saved') },
+  { to: '/playground', label: 'Scratchpad', icon: Terminal, match: (p) => p.startsWith('/playground') },
+  { to: '/companies', label: 'Company Qs', icon: Building2, match: (p) => p.startsWith('/companies') },
+  { to: '/settings', label: 'Settings', icon: SlidersHorizontal, match: (p) => p.startsWith('/settings') },
+];
+const DOCK = PRIMARY.slice(0, 4);
+const MORE = [...PRIMARY.slice(4), ...TOOLS];
+
+/** breadcrumb for the console strip (mono, uppercase via CSS) */
+function crumbsFor(path: string): string[] {
+  const topic = path.match(/^\/topic\/([^/]+)/);
+  if (topic) {
+    const t = TOPICS.find((x) => x.id === topic[1]);
+    const ph = t && PHASES.find((p) => p.id === t.phase);
+    const out = ['Syllabus'];
+    if (ph) out.push(`Phase ${String(ph.number).padStart(2, '0')}`);
+    out.push(t?.title.split(':')[0] ?? topic[1]);
+    if (path.endsWith('/exam')) out.push('Exam');
+    return out;
+  }
+  const coding = path.match(/^\/coding\/(.+)/);
+  if (coding) return ['Coding', CODING_PROBLEMS.find((c) => c.id === coding[1])?.title ?? coding[1]];
+  const lab = path.match(/^\/pw-lab\/(.+)/);
+  if (lab) return ['Playwright Lab', `@${lab[1]}`];
+  if (path.startsWith('/practice')) return ['Weak areas', 'Practice'];
+  const item = [...PRIMARY, ...TOOLS].find((n) => n.match(path));
+  return [item?.label ?? 'Dashboard'];
+}
+
+/** study signal for the last `n` days (oldest first): 0 = no activity, else a 1–100 bar height */
+function activitySignal(p: Progress, n: number, now = new Date()) {
+  const active = new Set(p.activityDays ?? []);
+  const events = new Map<string, number>();
+  const bump = (iso?: string) => {
+    if (!iso) return;
+    const d = localDay(new Date(iso));
+    events.set(d, (events.get(d) ?? 0) + 1);
+  };
+  Object.values(p.mcq).forEach((r) => bump(r.lastAt));
+  Object.values(p.tests).forEach((r) => r.history?.forEach((h) => bump(h.at)));
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - (n - 1 - i));
+    const day = localDay(d);
+    if (!active.has(day)) return { day, h: 0 };
+    return { day, h: Math.min(100, 34 + (events.get(day) ?? 0) * 6) };
+  });
+}
+
+const fmtDate = (d: Date) =>
+  `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })} ${d.getFullYear()}`;
+>>>>>>> Stashed changes
 
 export default function Layout() {
   const p = useProgress();

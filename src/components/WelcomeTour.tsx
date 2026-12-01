@@ -156,7 +156,26 @@ export default function WelcomeTour({ onClose }: { onClose: () => void }) {
                     <li>
                       <Menu size={18} aria-hidden="true" />
                       <span>
+<<<<<<< Updated upstream
                         <strong>Top bar &amp; syllabus</strong>: the main pages sit along the top. Beside each lesson, the syllabus lists every topic by phase with a tick box for its status (hide it with the menu button; on small screens both live in the menu).
+=======
+                        <strong>The left rail</strong> holds the numbered pages{' '}
+                        <span className="tour-rail">
+                          {RAIL.map((r, i) => (
+                            <span key={r}>
+                              <i>{pad2(i + 1)}</i> {r}
+                            </span>
+                          ))}
+                        </span>
+                        and a <strong>Tools</strong> group below them: Scratchpad, Company Qs, Settings and Guide me.
+                      </span>
+                    </li>
+                    <li>
+                      <Command size={18} aria-hidden="true" />
+                      <span>
+                        <strong>Search</strong>: press <kbd className="kbd">⌘</kbd> <kbd className="kbd">K</kbd> (or <kbd className="kbd">Ctrl</kbd>{' '}
+                        <kbd className="kbd">K</kbd>) anywhere to jump to a page, topic, section or question.
+>>>>>>> Stashed changes
                       </span>
                     </li>
                     <li>
