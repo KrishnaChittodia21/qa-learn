@@ -65,19 +65,21 @@ export function StudyPath({
 >>>>>>> Stashed changes
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    const all = [...steps, ...extras];
     const i = all.indexOf(tab);
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
       const next = all[(i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length];
       onSelect(next);
-      requestAnimationFrame(() => document.getElementById(`tab-${next}`)?.focus());
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`tab-${next}`);
+        el?.focus();
+        el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
     }
   };
 
-  const renderStep = (id: TabId, n?: number) => {
+  const renderStep = (id: TabId, n: number) => {
     const meta = TAB_META[id];
-    const Icon = meta.icon;
     const prog = stepProgress(p, topic, id);
     const locked = !!locks[id];
     const idx = steps.indexOf(id);
@@ -99,9 +101,8 @@ export function StudyPath({
         role="tab"
         type="button"
         aria-selected={active}
-        aria-label={n === undefined ? tabLabel(topic, id) : undefined}
         tabIndex={active ? 0 : -1}
-        className={`path-step st-${state} ${active ? 'active' : ''} ${n === undefined ? 'path-extra' : ''}`}
+        className={`path-step tab st-${state} ${active ? 'active' : ''}`}
         onClick={() => onSelect(id)}
         title={`${meta.why}${locked ? ' (Read every Learn section first)' : ''}`}
       >
@@ -114,10 +115,14 @@ export function StudyPath({
           {id === 'playground' ? '3D' : state === 'done' ? '✓' : String(n).padStart(2, '0')}
 >>>>>>> Stashed changes
         </span>
-        <span className="path-text">
-          <span className="path-label">
-            {n !== undefined && <span className="sr-only">Step {n}: </span>}
-            {tabLabel(topic, id)}
+        <span className="path-label">{tabLabel(topic, id)}</span>
+        {locked ? (
+          <span className="ct lk" aria-hidden="true">
+            <Lock size={11} />
+          </span>
+        ) : (
+          <span className="ct" aria-hidden="true">
+            {count}
           </span>
 <<<<<<< Updated upstream
           {id !== 'cheat' && (

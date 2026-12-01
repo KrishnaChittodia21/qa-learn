@@ -1,7 +1,9 @@
 import { RouterProvider, createHashRouter, isRouteErrorResponse, useRouteError } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import Layout from './components/Layout';
+import { BugBuddy } from './components/Doodles';
 import Home from './pages/Home';
+import SyllabusPage from './pages/Syllabus';
 import TopicPage from './pages/Topic';
 import ExamPage from './pages/Exam';
 import { CodingListPage, CodingProblemPage } from './pages/Coding';
@@ -11,8 +13,10 @@ import PlaygroundPage from './pages/Playground';
 import CompaniesPage from './pages/Companies';
 import SettingsPage from './pages/Settings';
 import AchievementsPage from './pages/Achievements';
-import ContentsPage from './pages/Contents';
 import { PracticePage, WeakAreasPage } from './pages/WeakAreas';
+import SavedPage from './pages/Saved';
+import ShortsPage from './pages/Shorts';
+import ShortPage from './pages/Short';
 import { resumeLocation } from './lib/uiPrefs';
 
 // On a fresh start at the dashboard URL, reopen the page the user was last reading.
@@ -28,7 +32,8 @@ const router = createHashRouter([
     errorElement: <RouteError />,
     children: [
       { index: true, element: <Home /> },
-      { path: 'contents', element: <ContentsPage /> },
+      { path: 'syllabus', element: <SyllabusPage /> },
+      { path: 'track', element: <Home view="track" /> },
       { path: 'topic/:id', element: <TopicPage /> },
       { path: 'topic/:id/exam', element: <ExamPage /> },
       { path: 'coding', element: <CodingListPage /> },
@@ -38,10 +43,19 @@ const router = createHashRouter([
       { path: 'pw-lab/:step', element: <PwLabStepPage /> },
       { path: 'playground', element: <PlaygroundPage /> },
       { path: 'companies', element: <CompaniesPage /> },
-      { path: 'weak-areas', element: <WeakAreasPage /> },
+      {
+        path: 'weak-areas',
+        element: <WeakAreasPage />,
+      },
       { path: 'practice', element: <PracticePage /> },
-      { path: 'achievements', element: <AchievementsPage /> },
+      {
+        path: 'achievements',
+        element: <AchievementsPage />,
+      },
       { path: 'settings', element: <SettingsPage /> },
+      { path: 'saved', element: <SavedPage /> },
+      { path: 'shorts', element: <ShortsPage /> },
+      { path: 'short/:id', element: <ShortPage /> },
       { path: '*', element: <Home /> },
     ],
   },
@@ -63,6 +77,7 @@ function RouteError() {
   const staleChunk = /dynamically imported module|Failed to fetch|Importing a module script failed/i.test(message);
   return (
     <div className="page narrow" style={{ padding: 40 }}>
+      <BugBuddy size={96} mood="thinking" />
       <div className="eyebrow">Oops</div>
       <h1>Whoops, this page tripped over</h1>
       <p className="lead">Don&apos;t worry: your progress is safe and sound in this browser.</p>
@@ -73,7 +88,7 @@ function RouteError() {
           Try again
         </button>
         <a className="btn" href="#/">
-          Back to today
+          Back to the dashboard
         </a>
       </div>
     </div>

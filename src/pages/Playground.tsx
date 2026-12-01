@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { CodeEditor } from '../components/ui';
 import { runScript, type ScriptResult } from '../lib/runScript';
 import { loadPlayground, savePlayground, type Snippet } from '../lib/playground';
@@ -170,6 +171,11 @@ export default function PlaygroundPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // uncaught errors / timeouts only (console.error output is just printed in red)
+  const errors = !result ? 0 : result.error ? 1 : result.lines.filter((l) => l.kind === 'error' && l.text.startsWith('Uncaught')).length;
+  const file = active.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'snippet';
+  const lines = active.code.split('\n').length;
+
   return (
 <<<<<<< Updated upstream
     <div className="page">
@@ -247,63 +253,117 @@ export default function PlaygroundPage() {
         </select>
       </div>
 
-      <div className="coding-grid">
-        <section className="coding-work">
-          <div className="row between wrap pg-toolbar">
-            {renaming ? (
-              <input
-                className="pg-name"
-                autoFocus
-                value={active.name}
-                onChange={(e) => update({ name: e.target.value })}
-                onBlur={() => setRenaming(false)}
-                onKeyDown={(e) => e.key === 'Enter' && setRenaming(false)}
-                aria-label="Snippet name"
-              />
-            ) : (
-              <button type="button" className="link-btn" onClick={() => setRenaming(true)} title="Rename">
-                ✎ {active.name}
-              </button>
-            )}
-            <div className="row gap-s">
-              <button type="button" className="btn-ghost btn-xs" onClick={remove}>
-                {state.snippets.length === 1 ? 'Clear' : 'Delete'}
-              </button>
+        <section className="panel cx-ed pg-editor" data-theme="dark" aria-label="Editor">
+          <div className="cx-ed-tabs">
+            <span className="on">
+              {renaming ? (
+                <input
+                  className="pg-name"
+                  autoFocus
+                  value={active.name}
+                  onChange={(e) => update({ name: e.target.value })}
+                  onBlur={() => setRenaming(false)}
+                  onKeyDown={(e) => e.key === 'Enter' && setRenaming(false)}
+                  aria-label="Snippet name"
+                />
+              ) : (
+                <button type="button" className="pg-name-btn" onClick={() => setRenaming(true)} title="Rename">
+                  <span>{file}.js</span>
+                  <Pencil size={12} aria-hidden="true" />
+                </button>
+              )}
+            </span>
+            <span className="rt cx-hide-s">saved locally</span>
+            <button type="button" className="cx-reset" onClick={remove}>
+              <Trash2 size={13} aria-hidden="true" /> {state.snippets.length === 1 ? 'Clear' : 'Delete'}
+            </button>
+          </div>
+          <div className="cx-ed-wrap" data-theme="dark">
+            <div className="cx-gutter" aria-hidden="true">
+              {Array.from({ length: lines }, (_, i) => (
+                <span key={i}>{i + 1}</span>
+              ))}
+            </div>
+            <div className="cx-ed-main">
+              <CodeEditor value={active.code} onChange={(code) => update({ code })} language="javascript" />
             </div>
           </div>
-          <CodeEditor value={active.code} onChange={(code) => update({ code })} language="javascript" />
-          <div className="row gap-s wrap coding-actions">
-            <button className="btn btn-primary" type="button" disabled={busy} onClick={run}>
-              {busy ? 'Running…' : '▶ Run'}
+          <div className="cx-ed-act">
+            <button className="btn btn-holo" type="button" disabled={busy} onClick={run}>
+              <Play size={15} aria-hidden="true" /> {busy ? 'Running…' : 'Run'}
             </button>
-            <span className="small muted">Ctrl/⌘ + Enter</span>
+            <span className="sp" />
+            <span className="pg-kbd">
+              <kbd>Ctrl/⌘</kbd> + <kbd>Enter</kbd>
+            </span>
+          </div>
+          <div className="cx-ed-status">
+            {busy ? (
+              <span className="run">● running</span>
+            ) : !result ? (
+              <span>ready</span>
+            ) : errors ? (
+              <span className="e">✗ {errors} error{errors === 1 ? '' : 's'}</span>
+            ) : (
+              <span className="ok">✓ ran clean</span>
+            )}
+            <span>{lines} lines</span>
+            <span className="sp" />
+            <span className="ok">◆ sandbox · 5s limit</span>
           </div>
         </section>
 
-        <section className="card pg-output" aria-live="polite">
-          <div className="row between">
-            <div className="label">Console</div>
-            {result && !result.timedOut && <span className="small muted">finished in {result.ms} ms</span>}
+        <section className="panel tr-panel pg-output" data-theme="dark" aria-label="Console output">
+          <div className="tr-head">
+            <span className="tr-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="tr-ttl">console</span>
+            {busy ? (
+              <span className="chip run">running</span>
+            ) : !result ? (
+              <span className="chip skip">idle</span>
+            ) : result.timedOut ? (
+              <span className="chip flaky">timed out</span>
+            ) : errors ? (
+              <span className="chip fail glitch" data-text={`${errors} error${errors === 1 ? '' : 's'}`}>
+                {errors} error{errors === 1 ? '' : 's'}
+              </span>
+            ) : (
+              <span className="chip pass">{result.ms} ms</span>
+            )}
           </div>
-          {!result && <p className="muted small">Output appears here. Try an example from the menu above.</p>}
-          {result && (
-            <pre className="console-out pg-console">
-              {result.lines.map((l, i) => (
-                <div key={i} className={`pg-line pg-${l.kind}`}>
-                  {l.text}
-                </div>
-              ))}
-              {result.error && !result.lines.some((l) => l.text.startsWith('Uncaught')) && (
-                <div className="pg-line pg-error">
-                  {result.timedOut ? '⏱ ' : 'Uncaught '}
-                  {result.error.message}
-                  {result.error.line ? `  (line ${result.error.line})` : ''}
-                </div>
-              )}
-              {!result.lines.length && !result.error && <div className="pg-line muted">(no output)</div>}
-            </pre>
-          )}
-          <p className="muted small">
+          <div className="tr-body runner" aria-live="polite">
+            <div className="tr-cmd">
+              <span>$</span> node {file}.js
+            </div>
+            {!result && (
+              <div className="tr-info">
+                Output appears here. Try an example from the menu above.
+                <span className="caret" aria-hidden="true" />
+              </div>
+            )}
+            {result && (
+              <pre className="console-out pg-console" data-theme="dark">
+                {result.lines.map((l, i) => (
+                  <div key={i} className={`pg-line pg-${l.kind}`}>
+                    {l.text}
+                  </div>
+                ))}
+                {result.error && !result.lines.some((l) => l.text.startsWith('Uncaught')) && (
+                  <div className="pg-line pg-error">
+                    {result.timedOut ? '⏱ ' : 'Uncaught '}
+                    {result.error.message}
+                    {result.error.line ? `  (line ${result.error.line})` : ''}
+                  </div>
+                )}
+                {!result.lines.length && !result.error && <div className="pg-line pg-muted">(no output)</div>}
+              </pre>
+            )}
+          </div>
+          <p className="pg-foot">
             Runs in your browser, like Node without <code>require</code>, <code>fs</code> or <code>import</code>. Stops after 5 s.
           </p>
         </section>

@@ -13,10 +13,12 @@ import {
   FlaskConical,
   History,
   LayoutDashboard,
+  Crosshair,
   ListTree,
   Map,
   Moon,
   Play,
+  Search,
   Settings,
   Sparkles,
   Target,
@@ -29,6 +31,7 @@ import { getProgress, setSettings } from '../lib/progress';
 import { getUiPrefs, saveUiPrefs } from '../lib/uiPrefs';
 import { nextStep } from '../lib/nextStep';
 import { openGuide } from '../lib/appEvents';
+import { BugBuddy } from './Doodles';
 
 interface Item {
   id: string;
@@ -48,6 +51,7 @@ export default function CommandPalette({ open, onOpenChange }: { open: boolean; 
   const [search, setSearch] = useState('');
   const groups = useMemo(() => {
     const go = (href: string) => () => nav(href);
+    // rail order: numbered pages 01–07, then the Tools group
     const pages: Item[] = [
 <<<<<<< Updated upstream
       { id: 'page:/', label: 'Today (dashboard)', icon: LayoutDashboard, run: go('/') },
@@ -188,9 +192,20 @@ export default function CommandPalette({ open, onOpenChange }: { open: boolean; 
       loop
       filter={(_value, q, keywords) => defaultFilter(keywords?.join(' ') ?? '', q)}
     >
-      <Command.Input value={search} onValueChange={setSearch} placeholder="Where to? Pages, topics, sections, questions…" className="cmd-input" />
+      <div className="cmd-head" aria-hidden="true">
+        <span className="mlabel">
+          <b>Search specs</b> · pages, topics, sections, questions
+        </span>
+        <kbd className="kbd">⌘K</kbd>
+      </div>
+      <div className="cmd-field">
+        <Search size={18} aria-hidden="true" className="cmd-field-icon" />
+        <Command.Input value={search} onValueChange={setSearch} placeholder="Where to? Pages, topics, sections, questions…" className="cmd-input" />
+      </div>
       <Command.List className="cmd-list">
-        <Command.Empty className="cmd-empty">Hmm, nothing by that name. Try a shorter word?</Command.Empty>
+        <Command.Empty className="cmd-empty bugsy-line">
+          <BugBuddy size={44} mood="thinking" /> Hmm, nothing by that name. Try a shorter word?
+        </Command.Empty>
         {!typing && recent.length > 0 && (
           <Command.Group heading="Recent">
             {recent.map((it) => {
@@ -213,15 +228,19 @@ export default function CommandPalette({ open, onOpenChange }: { open: boolean; 
         {typing && render('Playwright Lab', [...groups.lab, ...groups.playground])}
         {typing && render('Company questions', groups.company)}
       </Command.List>
-      <div className="cmd-foot small muted" aria-hidden="true">
+      <div className="cmd-foot" aria-hidden="true">
         <span>
-          <kbd>↑</kbd> <kbd>↓</kbd> move
+          <kbd className="kbd">↑</kbd>
+          <kbd className="kbd">↓</kbd> move
         </span>
         <span>
-          <CornerDownLeft size={12} /> open
+          <kbd className="kbd">
+            <CornerDownLeft size={11} />
+          </kbd>{' '}
+          open
         </span>
         <span>
-          <kbd>esc</kbd> close
+          <kbd className="kbd">esc</kbd> close
         </span>
         <span className="cmd-foot-tip">
           <ClipboardList size={12} /> Type 2+ letters to search sections and questions

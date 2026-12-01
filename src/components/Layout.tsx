@@ -1,32 +1,46 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Award,
   Building2,
-  ChevronDown,
+  CircleHelp,
   Code2,
+  Crosshair,
   FlaskConical,
-  LayoutDashboard,
+  LayoutGrid,
   ListTree,
-  Map as MapIcon,
-  Menu,
+
   Moon,
-  Settings as SettingsIcon,
+  Route,
+  Search,
+  SlidersHorizontal,
+  Star,
+  LayoutDashboard,
+  Clapperboard,
   Sun,
-  Target,
   Terminal,
+  TriangleAlert,
+  X,
+  Zap,
 } from 'lucide-react';
 import { Toaster } from './Toaster';
 import { SiteFooter } from './SiteFooter';
-import { BrandMark } from './BrandMark';
+import { BrandMark, BrandName } from './BrandMark';
 import { on, openGuide } from '../lib/appEvents';
 import { CODING_PROBLEMS, COMPANY_QUESTIONS, PHASES, TOPICS } from '../content';
-import { setSettings, useProgress } from '../lib/progress';
+import { localDay, setSettings, useProgress, type Progress } from '../lib/progress';
 import { topicStatus } from '../lib/stats';
+import { studyStreak } from '../lib/streak';
 import { getUiPrefs, saveUiPrefs } from '../lib/uiPrefs';
 import { applyThemeAttrs } from '../lib/theme';
+import { useFocusTrap } from '../lib/useFocusTrap';
 import { useAchievementDetection } from '../lib/useAchievements';
+import PageGuide from './PageGuide';
+import Walkthrough from './Walkthrough';
+import { closePageGuide, openPageGuide, startWalk, useGuide } from '../lib/guide';
+import { guideFor, MENU_WALK } from '../lib/pageGuides';
+import { activeSaved } from '../pages/Saved';
 import { achievementById, TIER_LABEL } from '../content/achievements';
 
 // overlays are lazy so cmdk and the tour stay out of the main bundle until first use
@@ -43,7 +57,39 @@ function typingInField(e: KeyboardEvent) {
   return !!t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
 }
 
-const STATUS_LABEL = { new: 'not started', 'in-progress': 'in progress', passed: 'passed' } as const;
+
+type Icon = ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true'; strokeWidth?: number }>;
+interface NavItem {
+  to: string;
+  label: string;
+  /** short label for the mobile dock */
+  dock?: string;
+  icon: Icon;
+  /** extra paths that count as "this section" (e.g. a coding problem belongs to Coding) */
+  match: (path: string) => boolean;
+}
+
+/** primary instruments, in the mockup's order (numbered 01–07 in the rail) */
+const PRIMARY: NavItem[] = [
+  { to: '/', label: 'Dashboard', dock: 'Home', icon: LayoutDashboard, match: (p) => p === '/' },
+  { to: '/syllabus', label: 'Syllabus', icon: ListTree, match: (p) => p === '/syllabus' || p.startsWith('/topic/') },
+  { to: '/track', label: 'Track', icon: Crosshair, match: (p) => p === '/track' },
+  { to: '/coding', label: 'Coding', icon: Code2, match: (p) => p.startsWith('/coding') },
+  { to: '/pw-lab', label: 'Playwright Lab', dock: 'Lab', icon: FlaskConical, match: (p) => p.startsWith('/pw-lab') },
+  { to: '/roadmap', label: 'Roadmap', icon: Route, match: (p) => p.startsWith('/roadmap') },
+  { to: '/weak-areas', label: 'Weak areas', icon: TriangleAlert, match: (p) => p.startsWith('/weak-areas') || p.startsWith('/practice') },
+  { to: '/achievements', label: 'Achievements', icon: Award, match: (p) => p.startsWith('/achievements') },
+];
+/** secondary tools (rail group "Tools"; the mobile "More" sheet holds these + the primary items without a dock slot) */
+const TOOLS: NavItem[] = [
+  { to: '/shorts', label: 'Shorts', icon: Clapperboard, match: (p) => p.startsWith('/shorts') || p.startsWith('/short/') },
+  { to: '/saved', label: 'Saved', icon: Star, match: (p) => p.startsWith('/saved') },
+  { to: '/playground', label: 'Playground', icon: Terminal, match: (p) => p.startsWith('/playground') },
+  { to: '/companies', label: 'Company Qs', icon: Building2, match: (p) => p.startsWith('/companies') },
+  { to: '/settings', label: 'Settings', icon: SlidersHorizontal, match: (p) => p.startsWith('/settings') },
+];
+const DOCK = PRIMARY.slice(0, 4);
+const MORE = [...PRIMARY.slice(4), ...TOOLS];
 
 <<<<<<< Updated upstream
 /** below this width the main nav and the syllabus live in a drawer */
@@ -129,20 +175,18 @@ const fmtDate = (d: Date) =>
 
 export default function Layout() {
   const p = useProgress();
-  const [query, setQuery] = useState('');
-  const [navOpen, setNavOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => getUiPrefs().sidebarCollapsed);
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => getUiPrefs().collapsedPhases);
+  const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
-  const loc = location.pathname + location.search;
+  const path = location.pathname;
+  const loc = path + location.search;
   const locRef = useRef(loc);
   locRef.current = loc;
   const firstRoute = useRef(true);
-  const sidebarRef = useRef<HTMLElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => applyThemeAttrs(p.settings), [p.settings]);
 
-  // track the OS preference so the toggle icon is right while theme = 'system'
+  // track the OS preference so the theme switch is right while theme = 'system'
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -152,8 +196,6 @@ export default function Layout() {
   }, []);
   const isDark = p.settings.theme === 'dark' || (p.settings.theme === 'system' && systemDark);
 
-  useEffect(() => saveUiPrefs({ sidebarCollapsed }), [sidebarCollapsed]);
-  useEffect(() => saveUiPrefs({ collapsedPhases: collapsed }), [collapsed]);
   useEffect(() => {
     saveUiPrefs(STUDY_PAGE.test(loc) ? { lastLocation: loc, lastStudyLocation: loc } : { lastLocation: loc });
   }, [loc]);
@@ -166,11 +208,22 @@ export default function Layout() {
     setPaletteLoaded(true);
     setPaletteOpen(true);
   }, []);
-  const closeTour = useCallback(() => setTourOpen(false), []);
+  // the first-visit tour carries on into the menu walkthrough when it closes
+  const firstRun = useRef(tourOpen);
+  const closeTour = useCallback(() => {
+    setTourOpen(false);
+    if (firstRun.current) {
+      firstRun.current = false;
+      startWalk(MENU_WALK);
+    }
+  }, []);
   useEffect(() => {
     if (tourOpen) saveUiPrefs({ tourSeen: true });
   }, [tourOpen]);
-  useEffect(() => on('open-guide', () => setTourOpen(true)), []);
+  // "Guide me" and "?": this page's guide, or the welcome tour where a page has none
+  const openGuideHere = useCallback(() => (guideFor(path) ? openPageGuide() : setTourOpen(true)), [path]);
+  useEffect(() => on('open-guide', openGuideHere), [openGuideHere]);
+  const guide = useGuide();
 
   // ---- achievements: detect + store new badges; celebrate once the guide is closed ----
   const navigate = useNavigate();
@@ -195,16 +248,16 @@ export default function Layout() {
         else showPalette();
       } else if (e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey && !typingInField(e) && !paletteOpen) {
         e.preventDefault();
-        setTourOpen(true);
+        openGuideHere();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [paletteOpen, showPalette]);
+  }, [paletteOpen, showPalette, openGuideHere]);
 
   // New page → top of page, except on app start, where we restore the saved scroll position.
   useEffect(() => {
-    setNavOpen(false);
+    setMoreOpen(false);
     if (firstRoute.current) {
       firstRoute.current = false;
       const saved = getUiPrefs().lastScroll;
@@ -214,7 +267,7 @@ export default function Layout() {
       }
     }
     window.scrollTo({ top: 0 });
-  }, [location.pathname]);
+  }, [path]);
 
   // Remember how far down the current page the user has read.
   useEffect(() => {
@@ -230,212 +283,297 @@ export default function Layout() {
     };
   }, []);
 
-  // Keep the active topic visible inside the sidebar list.
-  useEffect(() => {
-    const aside = sidebarRef.current;
-    const active = aside?.querySelector<HTMLElement>('.side-topic.active');
-    if (aside && active && (active.offsetTop < aside.scrollTop || active.offsetTop > aside.scrollTop + aside.clientHeight - 40)) {
-      aside.scrollTop = active.offsetTop - aside.clientHeight / 3;
-    }
-  }, [location.pathname]);
+  // More sheet: trap focus while open, Escape closes, focus returns to the opener.
+  const closeMore = useCallback(() => setMoreOpen(false), []);
+  useFocusTrap(moreRef, moreOpen, closeMore);
 
-  const toggleNav = () => {
-    if (isCompact() || !syllabusPage) setNavOpen((o) => !o);
-    else setSidebarCollapsed((c) => !c);
-  };
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return TOPICS;
-    return TOPICS.filter(
-      (t) =>
-        t.title.toLowerCase().includes(q) ||
-        t.subtitle.toLowerCase().includes(q) ||
-        t.tags.some((tag) => tag.toLowerCase().includes(q)),
-    );
-  }, [query]);
 
   const weakCount = Object.values(p.mcq).filter((r) => !r.lastCorrect).length;
   const passedCount = TOPICS.filter((t) => topicStatus(p, t) === 'passed').length;
-
-  // the syllabus sits beside lessons, not beside a running exam
-  const syllabusPage = location.pathname.startsWith('/topic/') && !location.pathname.endsWith('/exam');
   const codeSolved = Object.keys(p.code).length;
-  const practiceNav = [
-    { to: '/coding', label: 'JS coding', long: `JS coding practice (${codeSolved}/${CODING_PROBLEMS.length})`, icon: Code2 },
-    { to: '/pw-lab', label: 'Playwright Lab', long: 'Playwright Lab (auto-judged)', icon: FlaskConical },
-    { to: '/companies', label: 'Company Qs', long: `Company questions (${COMPANY_QUESTIONS.length})`, icon: Building2 },
-    { to: '/playground', label: 'Playground', long: 'JS Playground', icon: Terminal },
-    { to: '/roadmap', label: '12-week plan', long: '12-week roadmap & projects', icon: MapIcon },
-  ];
+  const streak = studyStreak(p.activityDays);
+  const wave = useMemo(() => activitySignal(p, 14), [p]);
+  const crumbs = crumbsFor(path);
+  const today = useMemo(() => fmtDate(new Date()), []);
+
+  const moreActive = MORE.some((n) => n.match(path));
+
+  const savedCount = activeSaved(p.saved).length;
+  const countFor = (to: string) =>
+    to === '/weak-areas' && weakCount > 0 ? (
+      <>
+        <span className="count-tag fail" aria-hidden="true">
+          {weakCount}
+        </span>
+        <span className="sr-only">, {weakCount} wrong answers</span>
+      </>
+    ) : to === '/saved' && savedCount > 0 ? (
+      <>
+        <span className="count-tag" aria-hidden="true">
+          {savedCount}
+        </span>
+        <span className="sr-only">, {savedCount} saved</span>
+      </>
+    ) : null;
+  const titleFor = (to: string, label: string) =>
+    to === '/coding'
+      ? `JS coding practice (${codeSolved}/${CODING_PROBLEMS.length})`
+      : to === '/companies'
+        ? `Company questions (${COMPANY_QUESTIONS.length})`
+        : label;
+
+  const themeSwitch = (
+    <div className="theme-seg" role="group" aria-label="Theme">
+      <button type="button" aria-pressed={isDark} onClick={() => setSettings({ theme: 'dark' })} title="Obsidian (dark)">
+        <Moon size={14} aria-hidden="true" />
+        <span className="lbl">Obsidian</span>
+      </button>
+      <button type="button" aria-pressed={!isDark} onClick={() => setSettings({ theme: 'light' })} title="Daylight (light)">
+        <Sun size={14} aria-hidden="true" />
+        <span className="lbl">Daylight</span>
+      </button>
+    </div>
+  );
 
   return (
-    <div className={`shell ${syllabusPage ? 'has-syllabus' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <div className="shell">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="topbar">
-        <button
-          className={`btn-ghost nav-toggle ${syllabusPage ? 'nav-toggle-syllabus' : ''}`}
-          onClick={toggleNav}
-          aria-label={syllabusPage ? 'Toggle the syllabus' : 'Open the menu'}
-          aria-expanded={navOpen}
-          title={syllabusPage ? (sidebarCollapsed ? 'Show syllabus' : 'Hide syllabus') : 'Menu'}
-          type="button"
-        >
-          <Menu size={20} aria-hidden="true" />
-        </button>
-        <NavLink to="/" className="brand" aria-label="QA Learn, today">
+
+      {/* fixed lab background: gradient (body::before) + lattice + crosshairs + scanlines + grain */}
+      <div className="lattice" aria-hidden="true" />
+      <div className="lab-bg-marks" aria-hidden="true">
+        <span className="xhair" style={{ top: 118, right: '6%' }}>
+          <i />
+        </span>
+        <span className="xhair" style={{ top: '62%', right: '2.2%' }}>
+          <i />
+        </span>
+        <span className="xhair" style={{ bottom: '7%', left: 'calc(var(--rail-w) + 1.4%)' }}>
+          <i />
+        </span>
+      </div>
+      <div className="scanlines" aria-hidden="true" />
+      <div className="grain" aria-hidden="true" />
+
+      {/* ---- desktop: fixed left instrument rail ---- */}
+      <aside className="rail" aria-label="Main navigation">
+        <Link to="/" className="brand">
           <BrandMark />
-          <span className="brand-name">QA Learn</span>
-        </NavLink>
-        <nav className="topnav" aria-label="Main">
-          <NavLink to="/" end className="topnav-link">
-            Today
-          </NavLink>
-          <NavLink to="/contents" className="topnav-link">
-            Contents
-          </NavLink>
-          <NavLink to="/weak-areas" className="topnav-link">
-            Weak areas{weakCount > 0 && <span className="count-tag fail" aria-label={`, ${weakCount} wrong answers`}>{weakCount}</span>}
-          </NavLink>
-          <span className="topnav-sep" aria-hidden="true" />
-          {practiceNav.map((n) => (
-            <NavLink key={n.to} to={n.to} className="topnav-link">
-              {n.label}
-            </NavLink>
+          <BrandName />
+          <span className="sr-only">, today</span>
+        </Link>
+        <button type="button" className="rail-search" onClick={showPalette} title="Search (⌘K)">
+          <Search size={16} aria-hidden="true" />
+          <span className="lbl">Search specs</span>
+          <kbd className="kbd" aria-hidden="true">
+            ⌘K
+          </kbd>
+        </button>
+        <div className="rail-label">Navigate</div>
+        <nav className="rail-nav" aria-label="Main">
+          {PRIMARY.map((n, i) => (
+            <Link key={n.to} to={n.to} className="rail-a" aria-current={n.match(path) ? 'page' : undefined} title={titleFor(n.to, n.label)}>
+              <n.icon size={18} aria-hidden="true" strokeWidth={1.6} />
+              <span className="lbl">{n.label}</span>
+              {countFor(n.to)}
+              <span className="ix" aria-hidden="true">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+            </Link>
           ))}
         </nav>
-        <div className="topbar-right">
-          <span className="topbar-report" title="Topics whose full exam you have passed">
-            <span className="report-pass">{passedCount}</span>/{TOPICS.length} passed
+        <div className="rail-label">Tools</div>
+        <nav className="rail-nav rail-tools" aria-label="Tools">
+          {TOOLS.map((n) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              className="rail-a"
+              aria-current={n.match(path) ? 'page' : undefined}
+              title={titleFor(n.to, n.label)}
+            >
+              <n.icon size={18} aria-hidden="true" strokeWidth={1.6} />
+              <span className="lbl">{n.label}</span>
+              {countFor(n.to)}
+            </Link>
+          ))}
+          <button type="button" className="rail-a" onClick={openGuide} title="Open the guide (press ?)">
+            <CircleHelp size={18} aria-hidden="true" strokeWidth={1.6} />
+            <span className="lbl">Guide me</span>
+            <kbd className="kbd ix" aria-hidden="true">
+              ?
+            </kbd>
+          </button>
+        </nav>
+        <div className="rail-spacer" />
+          <div className="rail-streak" title={`${streak}-day study streak`}>
+            <div className="row">
+              <span className="mlabel">Streak</span>
+              <b>
+                {streak}
+                <small>{streak === 1 ? 'day' : 'days'}</small>
+              </b>
+            </div>
+            <div className="wave14" role="img" aria-label="Study activity over the last 14 days">
+              {wave.map((d, i) => (
+                <i
+                  key={d.day}
+                  className={d.h === 0 ? 'off' : i === wave.length - 1 ? 'now' : undefined}
+                  style={{ '--h': Math.max(d.h, 8) } as CSSProperties}
+                />
+              ))}
+            </div>
+          </div>
+        {themeSwitch}
+        <div className="rail-status">
+          <span className="dot" aria-hidden="true" />
+          <span className="txt">
+            LAB ONLINE · {passedCount}/{TOPICS.length} PASSED
           </span>
-          <button type="button" className="btn-ghost guide-btn" onClick={openGuide} title="Open the guide (press ?)">
-            Guide me
-          </button>
-          <button
-            type="button"
-            className="btn-ghost icon-btn theme-toggle"
-            onClick={() => setSettings({ theme: isDark ? 'light' : 'dark' })}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {isDark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-          </button>
-          <NavLink to="/achievements" className="btn-ghost icon-btn" aria-label="Achievements" title="Achievements">
-            <Award size={18} aria-hidden="true" />
-          </NavLink>
-          <NavLink to="/settings" className="btn-ghost icon-btn" aria-label="Settings" title="Settings">
-            <SettingsIcon size={18} aria-hidden="true" />
-          </NavLink>
         </div>
+      </aside>
+
+      {/* ---- mobile: compact top bar ---- */}
+      <header className="mtop">
+        <Link to="/" className="brand" aria-label="QA.learn, today">
+          <BrandMark size={30} />
+          <BrandName sub={false} />
+        </Link>
+          <span className="m-streak" title={`${streak}-day study streak`}>
+            <Zap size={14} aria-hidden="true" />
+            <b>{streak}</b>d<span className="sr-only"> study streak</span>
+          </span>
+        <button type="button" className="icon-btn m-ibtn" onClick={showPalette} aria-label="Search">
+          <Search size={18} aria-hidden="true" />
+        </button>
       </header>
 
-      <motion.aside ref={sidebarRef} layoutScroll className={`sidebar ${navOpen ? 'open' : ''}`} aria-label="Syllabus">
-        <nav className="drawer-nav" aria-label="Main">
-          <NavLink to="/" end className="drawer-link">
-            <LayoutDashboard size={16} aria-hidden="true" /> Today
-          </NavLink>
-          <NavLink to="/contents" className="drawer-link">
-            <ListTree size={16} aria-hidden="true" /> Contents
-          </NavLink>
-          <NavLink to="/weak-areas" className="drawer-link">
-            <Target size={16} aria-hidden="true" /> Weak areas{weakCount > 0 && <span className="count-tag fail">{weakCount}</span>}
-          </NavLink>
-          <NavLink to="/achievements" className="drawer-link">
-            <Award size={16} aria-hidden="true" /> Achievements
-          </NavLink>
-          <div className="drawer-label">Practice</div>
-          {practiceNav.map((n) => (
-            <NavLink key={n.to} to={n.to} className="drawer-link">
-              <n.icon size={16} aria-hidden="true" /> {n.long}
-            </NavLink>
-          ))}
-          <NavLink to="/settings" className="drawer-link">
-            <SettingsIcon size={16} aria-hidden="true" /> Settings
-          </NavLink>
-        </nav>
-        <div className="syllabus-head">
-          <span className="syllabus-title">Syllabus</span>
-          <span className="syllabus-legend" aria-hidden="true">
-            <span className="mark mark-passed" /> passed <span className="mark mark-in-progress" /> started <span className="mark mark-new" /> not run
-          </span>
-        </div>
-        <input
-          className="search"
-          placeholder="Filter topics, tags…"
-          aria-label="Filter topics"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <nav aria-label="Topics by phase">
-          {PHASES.map((ph) => {
-            const topics = filtered.filter((t) => t.phase === ph.id);
-            if (!topics.length) return null;
-            const isCollapsed = collapsed[ph.id] && !query;
-            const phPassed = topics.filter((t) => topicStatus(p, t) === 'passed').length;
-            return (
-              <div key={ph.id} className="side-phase">
-                <button
-                  className="side-phase-title"
-                  onClick={() => setCollapsed((c) => ({ ...c, [ph.id]: !c[ph.id] }))}
-                  type="button"
-                  aria-expanded={!isCollapsed}
-                >
-                  <span className="side-phase-num">{String(ph.number).padStart(2, '0')}</span>
-                  <span className="side-phase-name">{ph.title}</span>
-                  <span className="side-phase-count">
-                    {phPassed}/{topics.length}
-                  </span>
-                  <ChevronDown size={14} aria-hidden="true" className={`chev-icon ${isCollapsed ? 'closed' : ''}`} />
-                </button>
-                <AnimatePresence initial={false}>
-                  {!isCollapsed && (
-                    <motion.div
-                      className="side-phase-list"
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.18, ease: 'easeOut' }}
-                    >
-                      {topics.map((t) => {
-                        const st = topicStatus(p, t);
-                        return (
-                          <NavLink key={t.id} to={`/topic/${t.id}`} className="side-link side-topic">
-                            <span className={`mark mark-${st}`} aria-hidden="true" />
-                            <span className="side-topic-title">{t.title}</span>
-                            <span className="sr-only">, {STATUS_LABEL[st]}</span>
-                          </NavLink>
-                        );
-                      })}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            );
-          })}
-        </nav>
-      </motion.aside>
-      {navOpen && <div className="scrim" onClick={() => setNavOpen(false)} />}
 
       <main className="main" id="main" tabIndex={-1}>
-        <AnimatePresence initial={false}>
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 22, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 330, damping: 26, opacity: { duration: 0.2 } }}
-          >
-            <Outlet />
-          </motion.div>
-        </AnimatePresence>
+        {/* console strip: mono breadcrumb + readouts (not a nav). Pages may portal a status into #console-slot. */}
+        <div className="console shell-console">
+          <span className="crumb">
+            <Link to="/" className="crumb-root">
+              QA.LEARN
+            </Link>
+            {crumbs.map((c, i) => (
+              <span key={i} className="crumb-seg">
+                <span aria-hidden="true">/</span>
+                {i === crumbs.length - 1 ? <b aria-current="page">{c}</b> : c}
+              </span>
+            ))}
+          </span>
+          <span className="console-date">{today}</span>
+          <span className="sp" aria-hidden="true" />
+          <span className="console-slot" id="console-slot" />
+          <span className="live" title="Topics whose full exam you have passed">
+            {passedCount}/{TOPICS.length} PASSED
+          </span>
+        </div>
+        <div className="ruler shell-ruler" aria-hidden="true" />
+        {/* keyed by path, so each page mounts fresh and rises in. No AnimatePresence: with no exit animation it only
+            kept the old wrapper alive, and its <Outlet /> rendered the new page a second time */}
+        <motion.div
+          key={path}
+          className="page-host"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: [0.2, 0.7, 0.2, 1] }}
+        >
+          <Outlet />
+        </motion.div>
         <SiteFooter />
       </main>
+
+      {/* ---- mobile: bottom instrument dock + More sheet ---- */}
+      <nav className="dock" aria-label="Main">
+        {DOCK.map((n) => (
+          <Link key={n.to} to={n.to} aria-current={n.match(path) ? 'page' : undefined}>
+            <n.icon size={20} aria-hidden="true" strokeWidth={1.6} />
+            <span>{n.dock ?? n.label}</span>
+          </Link>
+        ))}
+        <button
+          type="button"
+          className={moreActive ? 'is-active' : undefined}
+          onClick={() => setMoreOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={moreOpen}
+        >
+          <LayoutGrid size={20} aria-hidden="true" strokeWidth={1.6} />
+          <span>More</span>
+          {weakCount > 0 && (
+            <i className="badge-n" aria-label={`, ${weakCount} wrong answers`}>
+              {weakCount}
+            </i>
+          )}
+        </button>
+      </nav>
+      <AnimatePresence>
+        {moreOpen && (
+          <>
+            <motion.div className="scrim sheet-scrim" onClick={closeMore} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+            <motion.div
+              ref={moreRef}
+              className="sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="More"
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ duration: 0.28, ease: [0.2, 0.7, 0.2, 1] }}
+            >
+              <div className="sheet-head">
+                <span className="mlabel">
+                  <b>More</b> · instruments
+                </span>
+                <button type="button" className="icon-btn" onClick={closeMore} aria-label="Close">
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="sheet-grid">
+                {MORE.map((n) => (
+                  <Link key={n.to} to={n.to} className="sheet-a" aria-current={n.match(path) ? 'page' : undefined}>
+                    <n.icon size={18} aria-hidden="true" strokeWidth={1.6} />
+                    <span>{titleFor(n.to, n.label)}</span>
+                    {countFor(n.to)}
+                  </Link>
+                ))}
+                <button
+                  type="button"
+                  className="sheet-a"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    openGuide();
+                  }}
+                >
+                  <CircleHelp size={18} aria-hidden="true" strokeWidth={1.6} />
+                  <span>Guide me</span>
+                </button>
+              </div>
+              {themeSwitch}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       <Toaster />
       <Suspense fallback={null}>
         {paletteLoaded && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />}
         {tourOpen && <WelcomeTour onClose={closeTour} />}
+        {guide.page && (
+          <PageGuide
+            onFullTour={() => {
+              closePageGuide();
+              setTourOpen(true);
+            }}
+          />
+        )}
+        {guide.walk && <Walkthrough key={path} steps={guide.walk} />}
         {/* achievement unlocks wait until the guide is closed */}
         {unlocked.length > 0 && !tourOpen && <AchievementCelebration items={unlocked} onClose={dismissUnlocked} onViewAll={viewAllAchievements} />}
       </Suspense>

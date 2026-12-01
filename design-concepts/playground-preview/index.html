@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Playground Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" />
+<link rel="stylesheet" href="build/preview.css" />
+<style>
+  /* the host-app tokens the playground stylesheet reads (values from system-design-learn's tokens.css) */
+  :root {
+    --f-display: 'Space Grotesk', system-ui, sans-serif;
+    --f-body: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    --bg: #030814; --surface: #081128; --surface-2: #0c1734; --surface-hover: #11203f;
+    --ink: #eef4ff; --ink-2: #c3cfe7; --ink-3: #94a3c3; --ink-4: #6c7ca0;
+    --line: rgba(147, 197, 253, 0.13); --line-2: rgba(147, 197, 253, 0.24);
+    --blue: #60a5fa; --cyan: #22d3ee; --amber: #fbbf24; --mag: #e879f9; --rose: #fb7185; --green: #34d399;
+    --on-accent: #041024; --grad-btn: linear-gradient(100deg, #8ab8ff, #67e8f9 50%, #fcd34d);
+    color-scheme: dark;
+  }
+  :root[data-theme='light'] {
+    --bg: #f1f5fd; --surface: #ffffff; --surface-2: #f6f9ff; --surface-hover: #eaf0fc;
+    --ink: #0a1530; --ink-2: #2c3a59; --ink-3: #4a5878; --ink-4: #6f7d99;
+    --line: rgba(29, 78, 216, 0.14); --line-2: rgba(29, 78, 216, 0.26);
+    --blue: #1d4ed8; --cyan: #0e7490; --amber: #b45309; --mag: #a21caf; --rose: #be123c; --green: #047857;
+    --on-accent: #ffffff; --grad-btn: linear-gradient(100deg, #1d4ed8, #0369a1 55%, #0e7490);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  .top { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; }
+  .eyebrow { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 6px; }
+  h1 { font: 700 28px/1.15 var(--f-display); margin: 0; }
+  .lead { color: var(--ink-2); margin: 8px 0 0; max-width: 70ch; }
+  .tabs { display: flex; gap: 4px; margin-top: 18px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tabs span { padding: 8px 14px; color: var(--ink-3); font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .tabs .on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--cyan); }
+  #theme { font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .note { margin-top: 28px; color: var(--ink-3); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <p class="eyebrow">Preview · Manual testing · Test levels and types</p>
+      <h1>Test levels and types</h1>
+      <p class="lead">How the new <b>Playground</b> tab would look on a topic page: a 3D model told in chapters, with your own controls in the last one. Drag the drawing to turn it.</p>
+    </div>
+    <button id="theme" type="button">Light theme</button>
+  </div>
+  <nav class="tabs" aria-label="Topic tabs (preview only)"><span>Learn</span><span class="on">Playground</span><span>Code</span><span>Interview</span><span>Cheat sheet</span><span>Exam</span></nav>
+
+  <!-- the same markup as system-design-learn's Playground.tsx; the engine fills it in -->
+  <section class="pg" aria-label="Test levels and types: playground">
+    <div class="pg-readout" aria-live="polite" hidden></div>
+    <div class="pg-pan">
+      <div class="pg-sheet">
+        <svg class="pg-dwg" viewBox="0 0 1200 680" role="img"></svg>
+        <canvas class="pg-fx" aria-hidden="true"></canvas>
+      </div>
+    </div>
+    <p class="pg-pan-hint">Drag the drawing sideways to see all of it.</p>
+
+    <div class="pg-cap">
+      <div class="pg-num" aria-hidden="true">01</div>
+      <div aria-live="polite">
+        <div class="pg-kind"></div>
+        <h2 class="pg-title"></h2>
+        <div class="pg-body"></div>
+      </div>
+      <div class="pg-try" role="group" aria-label="Try it"></div>
+    </div>
+
+    <div class="pg-scrub">
+      <button type="button" class="pg-iconbtn pg-play" aria-label="Pause">
+        <svg class="pg-ico-pause" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        <svg class="pg-ico-play" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+      </button>
+      <button type="button" class="pg-iconbtn pg-replay" aria-label="Replay this chapter">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+      <div class="pg-track">
+        <div class="pg-bar"><i class="pg-fill"></i></div>
+        <div class="pg-marks" role="group" aria-label="Chapters"></div>
+      </div>
+      <button type="button" class="pg-btn pg-btn--primary pg-next">
+        <span class="pg-next-lbl">Next</span>
+        <svg class="pg-ico-next" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        <svg class="pg-ico-top" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+    <p class="pg-keys"><kbd>←</kbd> <kbd>→</kbd> chapter · <kbd>Space</kbd> pause · <kbd>R</kbd> replay · hover or focus a part of the drawing to read its spec</p>
+  </section>
+
+  <p class="note">Preview only: no app code has changed. The scene source is <code>design-concepts/playground-preview/src/test-pyramid.ts</code>.</p>
+</div>
+<script src="build/preview.js"></script>
+</body>
+</html>
