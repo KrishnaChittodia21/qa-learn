@@ -1,12 +1,16 @@
+import { Fragment } from 'react';
 import { Lock } from 'lucide-react';
 import type { Topic } from '../types';
 import { useProgress } from '../lib/progress';
 import { TAB_META, loopTabs, stepProgress, tabLabel, type TabId } from '../lib/studyLoop';
 import { COMPANY_BY_TOPIC } from '../content';
+import { hasPlayground } from '../playground/registry';
 
 /** How many items a tab holds (shown as the mono count beside its label). */
 function tabCount(topic: Topic, id: TabId): number {
   switch (id) {
+    case 'playground':
+      return 0; // not shown: its index already reads 3D
     case 'learn':
       return topic.sections.length;
     case 'code':
@@ -44,8 +48,10 @@ export function StudyPath({
   const steps = loopTabs(topic);
   // "current" = the first step not yet complete; earlier ones are done, later ones todo
   const currentIdx = steps.findIndex((id) => !stepProgress(p, topic, id).complete);
-  const extras: TabId[] = ['cheat'];
-  const all = [...steps, ...extras];
+  // beside the loop, not in it: the 3D Playground (right after Learn, only on topics with a model) and the Cheat Sheet
+  const withModel = hasPlayground(topic.id);
+  const extras: TabId[] = withModel ? ['playground', 'cheat'] : ['cheat'];
+  const all: TabId[] = withModel ? [steps[0], 'playground', ...steps.slice(1), 'cheat'] : [...steps, 'cheat'];
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const i = all.indexOf(tab);
@@ -66,11 +72,11 @@ export function StudyPath({
     const prog = stepProgress(p, topic, id);
     const locked = !!locks[id];
     const idx = steps.indexOf(id);
-    const state = id === 'cheat' ? 'extra' : locked ? 'locked' : prog.complete ? 'done' : idx === currentIdx ? 'current' : 'todo';
+    const state = extras.includes(id) ? 'extra' : locked ? 'locked' : prog.complete ? 'done' : idx === currentIdx ? 'current' : 'todo';
     const active = tab === id;
     const pct = id === 'exam' && prog.complete ? 100 : prog.total ? Math.min(100, (prog.done / prog.total) * 100) : 0;
     const count = tabCount(topic, id);
-    const status = locked ? 'locked' : id === 'cheat' ? `${count} lines` : prog.text;
+    const status = locked ? 'locked' : id === 'cheat' ? `${count} lines` : id === 'playground' ? '3D model' : prog.text;
     return (
       <button
         key={id}
@@ -84,20 +90,20 @@ export function StudyPath({
         title={`${meta.why}${locked ? ' (Read every Learn section first)' : ''}`}
       >
         <span className="ix" aria-hidden="true">
-          {state === 'done' ? '✓' : String(n).padStart(2, '0')}
+          {id === 'playground' ? '3D' : state === 'done' ? '✓' : String(n).padStart(2, '0')}
         </span>
         <span className="path-label">{tabLabel(topic, id)}</span>
         {locked ? (
           <span className="ct lk" aria-hidden="true">
             <Lock size={11} />
           </span>
-        ) : (
+        ) : id === 'playground' ? null : (
           <span className="ct" aria-hidden="true">
             {count}
           </span>
         )}
         <span className="sr-only">, {status}</span>
-        {id !== 'cheat' && (
+        {!extras.includes(id) && (
           <span className="path-bar" aria-hidden="true">
             <span className="path-bar-fill" style={{ width: `${pct}%` }} />
           </span>
@@ -109,9 +115,14 @@ export function StudyPath({
   return (
     <nav className="panel flat study-path tp-tabs" aria-label="Topic views">
       <div className="tabs" role="tablist" aria-label="Study path" onKeyDown={onKeyDown}>
-        {steps.map((id, i) => renderStep(id, i + 1))}
+        {steps.map((id, i) => (
+          <Fragment key={id}>
+            {renderStep(id, i + 1)}
+            {i === 0 && withModel && renderStep('playground', 0)}
+          </Fragment>
+        ))}
         <span className="path-spacer" aria-hidden="true" />
-        {extras.map((id, i) => renderStep(id, steps.length + i + 1))}
+        {renderStep('cheat', steps.length + 1)}
       </div>
     </nav>
   );

@@ -1,6 +1,7 @@
 // The visualiser inside the test runner: runs the learner's own code on one visible test with every step recorded
 // (lib/trace.ts + instrument.ts), then plays it back: the line running now, every variable (arrays as cells with
 // their index variables as pointers, objects as key → value), what changed, and where the result went wrong.
+// A 2D / 3D switch draws arrays as isometric blocks instead (value-tall bars for small whole numbers, as in dsa-js).
 // Hidden tests are never traced: their inputs stay hidden.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Pause, Play } from 'lucide-react';
@@ -9,6 +10,7 @@ import type { RunRecord } from '../lib/testRun';
 import { runTrace } from '../lib/runCode';
 import { whereItWentWrong, type Trace, type TraceStep } from '../lib/trace';
 import { BugsyTip } from './Doodles';
+import { saveUiPrefs, useUiPrefs } from '../lib/uiPrefs';
 
 const SPEEDS: [number, string][] = [
   [1400, '0.5×'],
@@ -129,6 +131,165 @@ function VarView({ name, value, prev, all, expect }: { name: string; value: unkn
       <span className="tv-vn">{name}</span>
       <div className="tv-vb">{body}</div>
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- 3D view */
+
+const U = 26; // px per world unit
+const C30 = Math.cos(Math.PI / 6);
+/** isometric projection: x runs down-right, y down-left, z up */
+const P = (x: number, y: number, z: number): [number, number] => [(x - y) * C30 * U, (x + y) * 0.5 * U - z * U];
+const PITCH = 1.5; // one cell along a row (the gap keeps a taller neighbour from hiding a value)
+const ROW = 2.7; // one array to the next
+const MAX_3D = 16; // longer arrays stay flat (the blocks would get too small to read)
+const BAR_MAX = 4.2; // tallest bar, in world units
+const pts = (a: [number, number][]) => a.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+const clipTxt = (s: string, n = 6) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+/** bars when every value is a small whole number ≥ 0 (height per unit), else 0: equal blocks */
+function barUnit(vals: unknown[]) {
+  if (!vals.length || !vals.every((v) => typeof v === 'number' && Number.isInteger(v) && v >= 0)) return 0;
+  const max = Math.max(...(vals as number[]), 1);
+  return max > 40 ? 0 : Math.min(0.5, BAR_MAX / max);
+}
+const pointersOf = (name: string, value: unknown[], all: Record<string, unknown>) =>
+  Object.entries(all)
+    .filter(([n, v]) => n !== name && POINTER.test(n) && typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= value.length)
+    .map(([n, v]) => ({ name: n, at: v as number }));
+
+/** eases numbers toward their targets, so blocks grow and pointers slide between steps; new keys start from 0 */
+function useEased(target: Record<string, number>, ms = 300) {
+  const [shown, setShown] = useState(target);
+  const last = useRef(target);
+  const key = JSON.stringify(target);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => {
+    const goal = JSON.parse(key) as Record<string, number>;
+    const from = last.current;
+    if (reduce) {
+      last.current = goal; // no motion: the target is drawn as is (below)
+      return;
+    }
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const e = 1 - (1 - Math.min(1, (now - t0) / ms)) ** 3;
+      const next: Record<string, number> = {};
+      for (const k in goal) {
+        const a = from[k] ?? (k.startsWith('h:') ? 0 : goal[k]);
+        next[k] = a + (goal[k] - a) * e;
+      }
+      last.current = next;
+      setShown(next);
+      if (e < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [key, ms, reduce]);
+  return reduce ? target : shown;
+}
+
+type Row = { name: string; value: unknown[]; prev?: unknown[]; expect?: unknown[]; unit: number; pointers: { name: string; at: number }[] };
+
+/** the arrays of one step as rows of isometric blocks on a floor, pointers standing in front of their cell */
+function Iso3D({ rows }: { rows: Row[] }) {
+  const target: Record<string, number> = {};
+  rows.forEach((r) => {
+    r.value.forEach((v, i) => (target[`h:${r.name}:${i}`] = r.unit ? 0.35 + (v as number) * r.unit : 0.9));
+    r.pointers.forEach((p) => (target[`p:${r.name}:${p.name}`] = p.at * PITCH));
+  });
+  const e = useEased(target);
+  // the frame fits the tallest a row can get, so it doesn't jump from step to step
+  const corners: [number, number][] = [];
+  rows.forEach((r, ri) => {
+    const y = ri * ROW;
+    const x1 = Math.max(1, r.value.length) * PITCH + 0.2;
+    // as tall as this step's tallest block, rounded up to a whole unit so small changes don't move the frame
+    const top = Math.ceil(r.unit ? 0.35 + Math.max(0, ...(r.value as number[])) * r.unit : 0.9) + 0.5;
+    const end = P(x1, y + 2.2, 0);
+    corners.push(P(-0.3, y - 0.3, top), P(x1, y - 0.3, top), P(-0.3, y + 2.2, 0), end, [end[0] + 56, end[1]]); // room for "· want x"
+    corners.push([P(-0.3, y + 0.5, 0)[0] - (r.name.length * 7.5 + 14), P(-0.3, y + 0.5, 0)[1]]);
+  });
+  const xs = corners.map((c) => c[0]);
+  const ys = corners.map((c) => c[1]);
+  const [minX, minY] = [Math.min(...xs) - 8, Math.min(...ys) - 12];
+  const [w, h] = [Math.max(...xs) - minX + 8, Math.max(...ys) - minY + 8];
+  return (
+    <svg className="tv3" viewBox={`${minX.toFixed(0)} ${minY.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`} role="img" aria-label={rows.map((r) => `${r.name}: ${show(r.value)}`).join('; ')}>
+      {rows.map((r, ri) => {
+        const y = ri * ROW;
+        const n = Math.max(1, r.value.length);
+        const lvl: Record<number, number> = {};
+        return (
+          <g key={r.name}>
+            <polygon className="tv3-plate" points={pts([P(-0.25, y - 0.25, 0), P(n * PITCH + 0.07, y - 0.25, 0), P(n * PITCH + 0.07, y + 1.25, 0), P(-0.25, y + 1.25, 0)])} />
+            <text className="tv3-name" x={P(-0.35, y + 0.5, 0)[0] - 14} y={P(-0.35, y + 0.5, 0)[1] + 4} textAnchor="end">
+              {r.name}
+            </text>
+            {r.value.length === 0 && (
+              <text className="tv3-idx" x={P(0.5, y + 0.5, 0)[0]} y={P(0.5, y + 0.5, 0)[1] + 4} textAnchor="middle">
+                empty
+              </text>
+            )}
+            {r.value.map((v, i) => {
+              const x = i * PITCH;
+              const hh = e[`h:${r.name}:${i}`] ?? 0;
+              const chg = r.prev ? !same(r.prev[i], v) : false;
+              const wrong = r.expect && !same(r.expect[i], v);
+              const [A, B, C, D] = [P(x, y, hh), P(x + 1, y, hh), P(x + 1, y + 1, hh), P(x, y + 1, hh)];
+              const [Bb, Cb, Db] = [P(x + 1, y, 0), P(x + 1, y + 1, 0), P(x, y + 1, 0)];
+              const mid = P(x + 0.5, y + 0.5, hh);
+              const idx = P(x + 0.5, y + 1.32, 0);
+              return (
+                <g key={i} className={`tv3-cell ${chg ? 'chg' : ''} ${wrong ? 'wrong' : ''}`}>
+                  <polygon className="r" points={pts([B, C, Cb, Bb])} />
+                  <polygon className="l" points={pts([D, C, Cb, Db])} />
+                  <polygon className="t" points={pts([A, B, C, D])} />
+                  <text className="tv3-v" x={mid[0]} y={mid[1] + 4} textAnchor="middle">
+                    {clipTxt(show(v))}
+                  </text>
+                  <text className="tv3-idx" x={idx[0]} y={idx[1] + 4} textAnchor="middle">
+                    {i}
+                    {wrong ? ` · want ${clipTxt(show(r.expect![i]), 5)}` : ''}
+                  </text>
+                </g>
+              );
+            })}
+            {r.pointers.map((p) => {
+              const l = (lvl[p.at] = (lvl[p.at] ?? -1) + 1);
+              const px = e[`p:${r.name}:${p.name}`] ?? p.at * PITCH;
+              const at = P(px + 0.5, y + 1.75 + l * 0.42, 0);
+              return (
+                <text key={p.name} className={`tv3-ptr ${p.at >= r.value.length ? 'past' : ''}`} x={at[0]} y={at[1] + 4} textAnchor="middle">
+                  ▲ {p.name}
+                </text>
+              );
+            })}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** the 3D state: flat arrays as blocks; everything else (numbers, strings, objects, long arrays) listed below as in 2D */
+function State3D({ vars, prevVars, expectFor }: { vars: Record<string, unknown>; prevVars?: Record<string, unknown>; expectFor?: (name: string, v: unknown) => unknown }) {
+  const rows: Row[] = [];
+  const rest: [string, unknown][] = [];
+  for (const [name, value] of Object.entries(vars)) {
+    if (isFlat(value) && value.length <= MAX_3D) {
+      const ex = expectFor?.(name, value);
+      const prev = prevVars?.[name];
+      rows.push({ name, value, prev: Array.isArray(prev) ? prev : undefined, expect: Array.isArray(ex) ? ex : undefined, unit: barUnit(value), pointers: pointersOf(name, value, vars) });
+    } else rest.push([name, value]);
+  }
+  return (
+    <>
+      {rows.length > 0 ? <Iso3D rows={rows} /> : <p className="tv-note">No arrays at this step: the 3D view draws arrays. The other values are below.</p>}
+      {rest.map(([k, v]) => (
+        <VarView key={k} name={k} value={v} prev={prevVars?.[k]} all={vars} expect={expectFor?.(k, v)} />
+      ))}
+    </>
   );
 }
 
@@ -285,6 +446,10 @@ export function TraceViewer({ code, fnName, tests, run }: { code: string; fnName
   const atEnd = step >= n - 1;
   const crashLine = trace?.error && atEnd ? trace.errorLine : undefined;
   const finalReturn = !!cur?.returned && cur.fn === fnName && step === trace?.steps.findLastIndex((x) => x.returned && x.fn === fnName);
+  const view = useUiPrefs().traceView ?? '2d';
+  // on the final return, the variable being returned is laid against what the test expects
+  const expectFor = (_: string, v: unknown) => (finalReturn && cur && test && same(v, cur.ret) && !same(v, test.expected) ? test.expected : undefined);
+  const prevVars = prev && cur && prev.fn === cur.fn ? prev.vars : undefined;
 
   return (
     <section className="tv" aria-label="Step-through visualiser" aria-live="off">
@@ -331,19 +496,20 @@ export function TraceViewer({ code, fnName, tests, run }: { code: string; fnName
                     returns <b>{show(cur.ret)}</b>
                   </span>
                 )}
+                <span className="tv-mode" role="group" aria-label="Draw arrays as">
+                  {(['2d', '3d'] as const).map((m) => (
+                    <button key={m} type="button" aria-pressed={view === m} onClick={() => saveUiPrefs({ traceView: m })}>
+                      {m.toUpperCase()}
+                    </button>
+                  ))}
+                </span>
               </div>
               {Object.keys(cur.vars).length === 0 && <p className="tv-note">No variables yet.</p>}
-              {Object.entries(cur.vars).map(([k, v]) => (
-                <VarView
-                  key={k}
-                  name={k}
-                  value={v}
-                  prev={prev && prev.fn === cur.fn ? prev.vars[k] : undefined}
-                  all={cur.vars}
-                  // on the final return, the variable being returned is laid against what the test expects
-                  expect={finalReturn && same(v, cur.ret) && !same(v, test.expected) ? test.expected : undefined}
-                />
-              ))}
+              {view === '3d' ? (
+                <State3D vars={cur.vars} prevVars={prevVars} expectFor={expectFor} />
+              ) : (
+                Object.entries(cur.vars).map(([k, v]) => <VarView key={k} name={k} value={v} prev={prevVars?.[k]} all={cur.vars} expect={expectFor(k, v)} />)
+              )}
             </div>
           </div>
           <div className="tv-ctl">

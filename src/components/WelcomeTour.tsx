@@ -164,7 +164,7 @@ export default function WelcomeTour({ onClose }: { onClose: () => void }) {
                             </span>
                           ))}
                         </span>
-                        and a <strong>Tools</strong> group below them: Playground, Company Qs, Settings and Guide me.
+                        and a <strong>Tools</strong> group below them: Scratchpad, Company Qs, Settings and Guide me.
                       </span>
                     </li>
                     <li>

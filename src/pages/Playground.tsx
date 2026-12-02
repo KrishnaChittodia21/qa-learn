@@ -183,7 +183,7 @@ export default function PlaygroundPage() {
           <div>
             <span className="chip holo">Sandbox</span>
             <h1>
-              JavaScript <span className="outline">playground</span>
+              JavaScript <span className="outline">scratchpad</span>
             </h1>
             <p className="lede">
               Write any JavaScript, press <b>Run</b> and see the console output, printed the way Node prints it. Top-level{' '}

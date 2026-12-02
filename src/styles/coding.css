@@ -1612,6 +1612,28 @@ button.cx-grp-h:disabled {
 .tv-why ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .tv-why li b { color: var(--ink); }
 
+/* 2D / 3D switch and the 3D view: arrays as isometric blocks (TraceViewer Iso3D); the panel is always dark */
+.tv-mode { margin-left: auto; display: inline-flex; border: 1px solid #1b2f2a; border-radius: 6px; overflow: hidden; }
+.tv-mode button { font: 600 11px/22px var(--mono); padding: 0 9px; background: transparent; border: 0; color: var(--ink-3); cursor: pointer; }
+.tv-mode button[aria-pressed='true'] { background: color-mix(in srgb, var(--cyan) 22%, #0b1a16); color: var(--cyan); }
+.tv-mode button:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+.tv3 { display: block; width: 100%; height: auto; max-height: 300px; overflow: visible; }
+.tv3-plate { fill: #0a1613; stroke: #1b2f2a; stroke-width: 1; }
+.tv3-cell polygon { stroke: color-mix(in srgb, var(--cyan) 55%, transparent); stroke-width: 1; stroke-linejoin: round; }
+.tv3-cell .t { fill: color-mix(in srgb, var(--cyan) 26%, #0d1f1b); }
+.tv3-cell .l { fill: #091512; }
+.tv3-cell .r { fill: #0d1e1a; }
+.tv3-cell.chg polygon { stroke: var(--flaky); }
+.tv3-cell.chg .t { fill: color-mix(in srgb, var(--flaky) 42%, #1a1408); }
+.tv3-cell.chg .l, .tv3-cell.chg .r { fill: color-mix(in srgb, var(--flaky) 16%, #0b1a16); }
+.tv3-cell.wrong polygon { stroke: var(--fail); }
+.tv3-cell.wrong .t { fill: rgba(255, 77, 109, 0.38); }
+.tv3-v { font: 600 11.5px var(--mono); fill: #eafff7; pointer-events: none; }
+.tv3-idx { font: 500 10px var(--mono); fill: #8aa39c; }
+.tv3-cell.wrong .tv3-idx { fill: #ff9fb1; }
+.tv3-name { font: 600 12px var(--mono); fill: var(--cyan); }
+.tv3-ptr { font: 700 10.5px var(--mono); fill: var(--accent); }
+.tv3-ptr.past { fill: #8aa39c; }
 @media (max-width: 900px) {
   .tv-stage { grid-template-columns: minmax(0, 1fr); }
   .tv-code { max-height: 240px; }

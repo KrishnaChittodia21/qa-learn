@@ -61,7 +61,7 @@ export default function CommandPalette({ open, onOpenChange }: { open: boolean; 
       { id: 'page:/roadmap', label: '12-Week Roadmap & Projects', hint: '06', icon: Map, words: 'plan weeks', run: go('/roadmap') },
       { id: 'page:/weak-areas', label: 'Weak areas', hint: '07', icon: Target, words: 'mistakes revise', run: go('/weak-areas') },
       { id: 'page:/achievements', label: 'Achievements', hint: '08', icon: Award, words: 'badges milestones rewards trophies medals', run: go('/achievements') },
-      { id: 'page:/playground', label: 'JS Playground', hint: 'Tool', icon: Terminal, words: 'run javascript console', run: go('/playground') },
+      { id: 'page:/playground', label: 'JS Scratchpad', hint: 'Tool', icon: Terminal, words: 'run javascript console', run: go('/playground') },
       { id: 'page:/companies', label: 'Company Questions', hint: 'Tool', icon: Building2, words: 'interview', run: go('/companies') },
       { id: 'page:/settings', label: 'Settings', hint: 'Tool', icon: Settings, words: 'pass mark theme reset colour accent', run: go('/settings') },
     ];
@@ -125,7 +125,7 @@ export default function CommandPalette({ open, onOpenChange }: { open: boolean; 
       words: s.summary,
       run: go(`/pw-lab/${s.id}`),
     }));
-    const playground: Item[] = [{ id: 'page:/playground#run', label: 'Run JavaScript in the Playground', icon: Play, run: go('/playground') }];
+    const playground: Item[] = [{ id: 'page:/playground#run', label: 'Run JavaScript in the Scratchpad', icon: Play, run: go('/playground') }];
     return { pages, actions, topics, sections, coding, company, lab, playground };
   }, [nav]);
 

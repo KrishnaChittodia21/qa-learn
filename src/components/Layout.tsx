@@ -84,7 +84,7 @@ const PRIMARY: NavItem[] = [
 const TOOLS: NavItem[] = [
   { to: '/shorts', label: 'Shorts', icon: Clapperboard, match: (p) => p.startsWith('/shorts') || p.startsWith('/short/') },
   { to: '/saved', label: 'Saved', icon: Star, match: (p) => p.startsWith('/saved') },
-  { to: '/playground', label: 'Playground', icon: Terminal, match: (p) => p.startsWith('/playground') },
+  { to: '/playground', label: 'Scratchpad', icon: Terminal, match: (p) => p.startsWith('/playground') },
   { to: '/companies', label: 'Company Qs', icon: Building2, match: (p) => p.startsWith('/companies') },
   { to: '/settings', label: 'Settings', icon: SlidersHorizontal, match: (p) => p.startsWith('/settings') },
 ];

@@ -1,0 +1,536 @@
+/* Topic Playground ("drafting table"): the lesson is a technical drawing. Dark = blueprint, light = whiteprint.
+   Palette, surfaces and type come from the app tokens; only the drawing sheet's own inks are defined here.
+   --tpg-dark tells the canvas which way to blend (light on blueprint, ink on paper). */
+/* SDL's colour, surface and font tokens mapped onto qa-learn's (as steps.css does), on the playground only.
+   The -t tones keep text readable in both themes. */
+.tpg {
+  --blue: var(--iris-t);
+  --cyan: var(--cyan-t);
+  --amber: var(--flaky-t);
+  --rose: var(--fail-t);
+  --green: var(--pass-t);
+  --mag: var(--lilac);
+  --ink-4: var(--ink-3);
+  --surface-hover: var(--bg2);
+  --on-accent: var(--on-fill);
+  --grad-btn: linear-gradient(100deg, var(--accent), var(--cyan-t));
+  --f-display: var(--display);
+  --f-body: var(--sans);
+  --f-mono: var(--mono);
+}
+.tpg {
+  --paper: #06142e;
+  --pen: #bfe7ff;
+  --pen-2: rgba(191, 231, 255, 0.55);
+  --pen-3: rgba(191, 231, 255, 0.22);
+  --grid-a: rgba(147, 197, 253, 0.07);
+  --grid-b: rgba(147, 197, 253, 0.14);
+  --nib: #67e8f9;
+  --water: rgba(34, 211, 238, 0.32);
+  --tpg-vignette: rgba(0, 0, 0, 0.35);
+  --tpg-dark: 1;
+  --face-t: #12305e;
+  --face-l: #081a3a;
+  --face-r: #0d2550;
+  --plinth-t: #0a1d40;
+  --iso-shadow: rgba(0, 0, 0, 0.55);
+  --tpg-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  margin-top: 18px;
+  color: var(--ink);
+}
+:root[data-theme='light'] .tpg {
+  --paper: #fbfaf5;
+  --pen: #1e3a8a;
+  --pen-2: rgba(30, 58, 138, 0.6);
+  --pen-3: rgba(30, 58, 138, 0.2);
+  --grid-a: rgba(30, 58, 138, 0.05);
+  --grid-b: rgba(30, 58, 138, 0.1);
+  --nib: #b45309;
+  --water: rgba(14, 116, 144, 0.22);
+  --tpg-vignette: rgba(120, 100, 60, 0.12);
+  --tpg-dark: 0;
+  --face-t: #ffffff;
+  --face-l: #d9e1f0;
+  --face-r: #eaeff8;
+  --plinth-t: #f3f1e8;
+  --iso-shadow: rgba(30, 58, 138, 0.28);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .tpg {
+    --paper: #fbfaf5;
+    --pen: #1e3a8a;
+    --pen-2: rgba(30, 58, 138, 0.6);
+    --pen-3: rgba(30, 58, 138, 0.2);
+    --grid-a: rgba(30, 58, 138, 0.05);
+    --grid-b: rgba(30, 58, 138, 0.1);
+    --nib: #b45309;
+    --water: rgba(14, 116, 144, 0.22);
+    --tpg-vignette: rgba(120, 100, 60, 0.12);
+    --tpg-dark: 0;
+    --face-t: #ffffff;
+    --face-l: #d9e1f0;
+    --face-r: #eaeff8;
+    --plinth-t: #f3f1e8;
+    --iso-shadow: rgba(30, 58, 138, 0.28);
+  }
+}
+
+/* ---------- the drawing sheet ---------- */
+.tpg-sheet {
+  position: relative;
+  border-radius: 6px;
+  background: var(--paper);
+  aspect-ratio: 1200 / 680;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--pen-3), 0 40px 90px -40px rgba(0, 0, 0, 0.7);
+}
+.tpg-sheet::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background: radial-gradient(120% 90% at 50% 50%, transparent 58%, var(--tpg-vignette));
+}
+/* the zoom wrapper (components/ViewControls) fills the sheet, so the drawing still does */
+.tpg-sheet > .vc,
+.tpg-sheet .vc-in,
+.tpg-dwg,
+.tpg-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.tpg-fx {
+  pointer-events: none;
+}
+.tpg-dwg .tpg-g-minor { stroke: var(--grid-a); stroke-width: 1; }
+.tpg-dwg .tpg-g-major { stroke: var(--grid-b); stroke-width: 1; }
+.tpg-dwg .tpg-ink { fill: var(--paper); stroke: var(--pen); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tpg-dwg .tpg-ink-thin { fill: none; stroke: var(--pen-2); stroke-width: 1; }
+.tpg-dwg .tpg-ring { fill: none; stroke: var(--pen-3); stroke-width: 1; stroke-dasharray: 2 5; }
+.tpg-dwg .tpg-ring-l { font: 500 11px var(--f-mono); fill: var(--pen-2); letter-spacing: 0.06em; }
+.tpg-dwg .tpg-fiber { fill: none; stroke: var(--pen-2); stroke-width: 1.3; }
+.tpg-dwg .tpg-pipe { fill: none; stroke: var(--pen-2); stroke-linecap: round; transition: opacity 0.4s; }
+.tpg-dwg .tpg-pipe-core { fill: none; stroke: var(--paper); stroke-linecap: round; }
+.tpg-dwg .tpg-water { fill: var(--water); }
+.tpg-dwg .tpg-tick { stroke: var(--pen-3); }
+.tpg-dwg .tpg-lbl { font: 600 12px var(--f-mono); fill: var(--pen); letter-spacing: 0.12em; }
+.tpg-dwg .tpg-lbl-s { font: 500 11px var(--f-mono); fill: var(--pen-2); letter-spacing: 0.08em; }
+.tpg-dwg .tpg-note { font: 500 13px var(--f-mono); fill: var(--pen); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+.tpg-dwg .tpg-note-k { font: 700 13px var(--f-mono); }
+.tpg-dwg .tpg-dim { stroke: var(--nib); stroke-width: 1.2; fill: none; }
+.tpg-dwg .tpg-dim-t { font: 700 12px var(--f-mono); fill: var(--nib); }
+.tpg-dwg .tpg-slot { fill: none; stroke-width: 7; stroke-linecap: butt; }
+.tpg-dwg .tpg-hit-ring { fill: none; stroke: var(--nib); stroke-width: 1.4; }
+.tpg-dwg .tpg-tb rect,
+.tpg-dwg .tpg-tb line { fill: none; stroke: var(--pen-2); stroke-width: 1; }
+.tpg-dwg .tpg-tb text { font: 500 9px var(--f-mono); fill: var(--pen-2); letter-spacing: 0.08em; }
+.tpg-dwg .tpg-tb .tpg-tb-big { font: 700 13px var(--f-mono); fill: var(--pen); letter-spacing: 0.04em; }
+.tpg-dwg .tpg-ruler-t { font: 500 11px var(--f-mono); fill: var(--pen-2); }
+.tpg-dwg .tpg-ruler-v { font: 700 22px var(--f-display); fill: var(--pen); }
+.tpg-dwg .tpg-part { cursor: help; }
+.tpg-dwg .tpg-part:focus { outline: none; }
+.tpg-dwg .tpg-part:hover .tpg-ink,
+.tpg-dwg .tpg-part:focus-visible .tpg-ink { stroke-width: 2.4; }
+
+/* ---------- caption strip ---------- */
+.tpg-cap {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 380px;
+  gap: 22px;
+  align-items: start;
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.tpg-num {
+  font: 700 64px/0.9 var(--f-display);
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--cyan);
+  letter-spacing: -0.04em;
+}
+.tpg-kind { font: 500 11px var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.tpg-title { margin: 0 0 6px; font: 600 22px/1.2 var(--f-display); letter-spacing: -0.015em; color: var(--ink); }
+.tpg-body p { margin: 0 0 8px; color: var(--ink-2); font-size: 15px; line-height: 1.6; max-width: 64ch; }
+.tpg-body b { color: var(--ink); }
+.tpg-body code { font: 500 0.86em var(--f-mono); padding: 1px 6px; border-radius: 6px; background: var(--surface-2); color: var(--ink); }
+
+/* ---------- try-it panel ---------- */
+.tpg-try {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px dashed var(--line-2);
+  min-height: 100%;
+}
+.tpg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+.tpg-row output { margin-left: auto; font: 600 13px var(--f-mono); color: var(--cyan); }
+.tpg-sp { flex: 1; }
+.tpg-empty { font-size: 13px; color: var(--ink-3); }
+.tpg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 13px var(--f-body);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tpg-btn:hover { background: var(--surface-hover); }
+.tpg-btn:disabled { opacity: 0.45; cursor: default; }
+.tpg-btn--primary { background: var(--grad-btn); color: var(--on-accent); border-color: transparent; }
+.tpg-btn--primary:hover { background: var(--grad-btn); filter: brightness(1.06); }
+.tpg-btn--danger { color: var(--rose); border-color: color-mix(in srgb, var(--rose) 50%, transparent); }
+/* wraps onto a second row when the options don't fit; the radius then reads as a rounded box, not a pill */
+.tpg-seg { display: flex; flex-wrap: wrap; padding: 3px; gap: 3px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--line); }
+.tpg-btn[aria-pressed='true'] { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
+.tpg-seg button {
+  flex: 1 1 auto;
+  min-height: 30px;
+  padding: 0 12px;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  font: 700 12.5px var(--f-body);
+  cursor: pointer;
+}
+.tpg-seg button[aria-pressed='true'] { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2); }
+.tpg-range { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0; background: transparent; }
+.tpg-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--cyan) var(--p, 50%), var(--line-2) var(--p, 50%)); }
+.tpg-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--surface); border: 2px solid var(--cyan); }
+.tpg-range::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--cyan) var(--p, 50%), var(--line-2) var(--p, 50%)); }
+.tpg-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--cyan); }
+.tpg-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; position: relative; font-size: 13px; color: var(--ink-2); }
+.tpg-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tpg-sw { width: 38px; height: 21px; border-radius: 999px; background: var(--line-2); position: relative; transition: background 0.2s; flex: none; }
+.tpg-sw::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 0.25s var(--tpg-ease);
+}
+.tpg-toggle input:checked + .tpg-sw { background: var(--cyan); }
+.tpg-toggle input:checked + .tpg-sw::after { transform: translateX(17px); background: var(--on-accent); }
+.tpg-toggle input:focus-visible + .tpg-sw { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+/* ---------- scrubber ---------- */
+.tpg-scrub { margin-top: 12px; display: flex; align-items: center; gap: 12px; }
+.tpg-iconbtn {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.tpg-iconbtn:hover { background: var(--surface-hover); color: var(--ink); }
+.tpg .tpg-ico-play,
+.tpg.tpg-paused .tpg-ico-pause,
+.tpg .tpg-ico-top,
+.tpg.tpg-last .tpg-ico-next { display: none; }
+.tpg.tpg-paused .tpg-ico-play,
+.tpg.tpg-last .tpg-ico-top { display: block; }
+.tpg-track { position: relative; flex: 1; height: 58px; margin: 0 40px; }
+.tpg-bar { position: absolute; left: 0; right: 0; top: 20px; height: 4px; border-radius: 4px; background: var(--line-2); }
+.tpg-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 4px; background: var(--grad-btn); }
+.tpg-marks { position: absolute; inset: 0; container-type: inline-size; }
+/* each label gets at most the gap between two ticks and wraps onto a second line, so long names never run into the next */
+.tpg-mark span { display: block; width: max-content; max-width: calc(100cqw / var(--n, 7) - 8px); white-space: normal; text-align: center; line-height: 1.3; }
+.tpg-mark {
+  position: absolute;
+  top: 0;
+  min-width: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--ink-3);
+  font: 500 10.5px var(--f-mono);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tpg-mark::before { content: ''; width: 2px; height: 14px; background: var(--line-2); margin-bottom: 6px; border-radius: 2px; }
+.tpg-mark:hover { color: var(--ink); }
+.tpg-mark.done::before { background: var(--cyan); }
+.tpg-mark.cur { color: var(--ink); font-weight: 700; }
+.tpg-mark.cur::before { background: var(--amber); height: 18px; margin-bottom: 2px; }
+.tpg-keys { margin: 10px 2px 0; font: 500 11px var(--f-mono); color: var(--ink-3); }
+.tpg-keys kbd { font: 500 10.5px var(--f-mono); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--ink-3); background: none; }
+.tpg button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.tpg-failed { margin-top: 18px; padding: 18px 20px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
+
+@media (max-width: 1000px) {
+  .tpg-cap { grid-template-columns: 70px minmax(0, 1fr); }
+  .tpg-try { grid-column: 1 / -1; }
+  .tpg-num { font-size: 44px; }
+  .tpg-mark span { display: none; }
+}
+.tpg-pan-hint { display: none; }
+@media (max-width: 640px) {
+  /* labels are drawn for a desktop sheet: keep it ~2.1× the phone's scale and let it pan inside its frame */
+  .tpg-pan { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 6px; }
+  .tpg-pan .tpg-sheet { width: 1000px; }
+  .tpg-pan-hint { display: block; margin: 6px 2px 0; font: 500 11px var(--f-mono); color: var(--ink-3); }
+  .tpg-cap { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .tpg-num { font-size: 32px; }
+  .tpg-title { font-size: 19px; }
+  /* the scrubber takes its own row; the buttons sit under it */
+  .tpg-scrub { flex-wrap: wrap; }
+  .tpg-track { order: -1; flex-basis: calc(100% - 24px); margin: 0 12px; }
+  .tpg-next { margin-left: auto; }
+  .tpg-keys { display: none; }
+}
+
+/* ---------- the 3D model (engine/iso.ts): same pens, three tones of one paper ---------- */
+.tpg-dwg.tpg-orbit { cursor: grab; }
+.tpg-dwg.tpg-orbiting { cursor: grabbing; }
+.tpg-iso-f { stroke: var(--pen); stroke-width: 1.1; stroke-linejoin: round; fill-opacity: var(--fo, 1); }
+.tpg-iso-f.t { fill: var(--face-t); }
+.tpg-iso-f.l { fill: var(--face-l); }
+.tpg-iso-f.r { fill: var(--face-r); }
+.tpg-iso .plinth .tpg-iso-f { stroke: var(--pen-2); }
+.tpg-iso .plinth .tpg-iso-f.t { fill: var(--plinth-t); }
+.tpg-iso-obj { outline: none; }
+.tpg-iso-obj[data-tone] .tpg-iso-f { stroke: var(--tone); }
+.tpg-iso-obj[data-tone] .tpg-iso-f.t { fill: color-mix(in srgb, var(--tone) 13%, var(--face-t)); }
+.tpg-iso-obj[data-tone] .tpg-iso-f.r { fill: color-mix(in srgb, var(--tone) 8%, var(--face-r)); }
+.tpg-iso-obj[data-tone] .tpg-iso-f.l { fill: color-mix(in srgb, var(--tone) 6%, var(--face-l)); }
+.tpg-iso-obj[data-tone='blue'] { --tone: var(--blue); }
+.tpg-iso-obj[data-tone='cyan'] { --tone: var(--cyan); }
+.tpg-iso-obj[data-tone='amber'] { --tone: var(--amber); }
+.tpg-iso-obj[data-tone='rose'] { --tone: var(--rose); }
+.tpg-iso-obj[data-tone='mag'] { --tone: var(--mag); }
+.tpg-iso-obj[data-tone='green'] { --tone: var(--green); }
+.tpg-iso-obj[data-tone='nib'] { --tone: var(--nib); }
+.tpg-iso-obj[data-tone='grey'] { --tone: var(--ink-4); }
+.tpg-iso-obj:hover .tpg-iso-f, .tpg-iso-obj:focus-visible .tpg-iso-f { stroke-width: 1.8; }
+/* a 7px paper halo closes the gaps between the mono letters too, so a line passing behind a label never shows through it */
+.tpg-iso .tpg-lbl, .tpg-iso .tpg-lbl-s { paint-order: stroke; stroke: var(--paper); stroke-width: 7px; stroke-linejoin: round; }
+.tpg-iso-grid { fill: none; stroke: var(--pen-3); stroke-width: 0.7; }
+.tpg-iso-shade { fill: var(--iso-shadow); }
+/* detail on parts: rack slots, disk rings, queue dividers, screen lines (pen) and status lights */
+.tpg-iso-dress { fill: none; stroke: var(--tone, var(--pen)); stroke-width: 1; stroke-linecap: round; stroke-opacity: 0.55; }
+.tpg-iso-led { fill: none; stroke: var(--green); stroke-width: 3.2; stroke-linecap: round; }
+.tpg-iso-fig * { vector-effect: non-scaling-stroke; }
+.tpg-iso-trace { fill: none; stroke: var(--pen-2); stroke-width: 1.3; stroke-dasharray: 1; stroke-linecap: round; stroke-linejoin: round; }
+.tpg-iso-tube { fill: none; stroke: var(--cyan); stroke-opacity: 0.18; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.tpg-iso-tube-hi { fill: none; stroke: var(--cyan); stroke-opacity: 0.65; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.tpg-iso-beam { stroke-width: 1.2; stroke-dasharray: 3 7; animation: tpg-iso-fall 0.9s linear infinite; }
+@keyframes tpg-iso-fall { to { stroke-dashoffset: -10; } }
+.tpg-iso-pk-sh { fill: var(--iso-shadow); }
+.tpg-iso-tag rect { fill: var(--paper); stroke: var(--tone, var(--pen-2)); stroke-width: 1; }
+.tpg-iso-tag text { font: 600 11px var(--f-mono); letter-spacing: 0.06em; fill: var(--tone, var(--pen)); }
+@media (prefers-reduced-motion: reduce) { .tpg-iso-beam { animation: none; } }
+
+/* the readout: top-left of the drawing; on phones a strip above it, since the sheet pans */
+.tpg-ro-k { font: 600 11px var(--f-mono); letter-spacing: 0.12em; fill: var(--pen-2); }
+.tpg-ro-v { font: 700 19px var(--f-display); fill: var(--pen); }
+.tpg-readout { display: none; }
+@media (max-width: 640px) {
+  .tpg-ro { display: none; }
+  .tpg-readout:not([hidden]) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 2px 8px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); }
+  .tpg-readout-k { font: 600 10px var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+  .tpg-readout-v { font: 700 15px var(--f-display); color: var(--ink); }
+}
+
+/* ---------- the 3D model's look: opaque faces with clear light and shade, soft drop shadows, plain paper ---------- */
+.tpg {
+  --face-t: #24508f;
+  --face-l: #0c2148;
+  --face-r: #163867;
+  --plinth-t: #0f2a57;
+  --plinth-s: #08193a;
+  --iso-shadow: rgba(0, 3, 12, 0.85);
+  --iso-drop: rgba(0, 3, 12, 0.7);
+}
+:root[data-theme='light'] .tpg {
+  --face-t: #ffffff;
+  --face-l: #b4c2dc;
+  --face-r: #d6dfee;
+  --plinth-t: #f4f1e6;
+  --plinth-s: #ddd6c2;
+  --iso-shadow: rgba(25, 40, 90, 0.45);
+  --iso-drop: rgba(25, 40, 90, 0.4);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .tpg {
+    --face-t: #ffffff;
+    --face-l: #b4c2dc;
+    --face-r: #d6dfee;
+    --plinth-t: #f4f1e6;
+    --plinth-s: #ddd6c2;
+    --iso-shadow: rgba(25, 40, 90, 0.45);
+    --iso-drop: rgba(25, 40, 90, 0.4);
+  }
+}
+/* the plinth is a solid slab with a soft shadow under it, so the model sits on the sheet instead of floating in it */
+.tpg .tpg-iso .plinth { filter: drop-shadow(0 30px 34px var(--iso-drop)); }
+.tpg .tpg-iso .plinth .tpg-iso-f { stroke: var(--pen-2); fill: var(--plinth-s); }
+.tpg .tpg-iso .plinth .tpg-iso-f.t { fill: var(--plinth-t); }
+.tpg .tpg-iso-grid { stroke: var(--pen-3); opacity: 0.55; }
+/* every part casts a short drop shadow; its faces are fully opaque (tones tint them a little more) */
+.tpg .tpg-iso-obj { filter: drop-shadow(0 10px 9px var(--iso-drop)); }
+.tpg .tpg-iso-obj[data-tone] .tpg-iso-f.t { fill: color-mix(in srgb, var(--tone) 22%, var(--face-t)); }
+.tpg .tpg-iso-obj[data-tone] .tpg-iso-f.r { fill: color-mix(in srgb, var(--tone) 14%, var(--face-r)); }
+.tpg .tpg-iso-obj[data-tone] .tpg-iso-f.l { fill: color-mix(in srgb, var(--tone) 10%, var(--face-l)); }
+.tpg .tpg-iso-shade { fill: var(--iso-shadow); }
+.tpg .tpg-iso-tag rect { filter: drop-shadow(0 3px 4px var(--iso-drop)); }
+/* plain paper: no drafting grid behind the model (the border, ruler and title block stay) */
+.tpg .tpg-g-minor,
+.tpg .tpg-g-major { display: none; }
+
+/* ---------- view controls (components/ViewControls): zoom, pan and full screen for an animation ---------- */
+.vc {
+  position: relative;
+  overflow: hidden;
+  /* one finger still scrolls the page; two-finger pinches come to us instead of zooming the page */
+  touch-action: pan-x pan-y;
+}
+.vc-in {
+  transform-origin: 50% 50%;
+  transition: transform 0.15s ease-out;
+}
+.vc-stack {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+}
+.vc-btn {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.vc-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.vc-btn.on {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+.vc-btn:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.vc-sep {
+  height: 1px;
+  margin: 1px 5px;
+  background: var(--line-2);
+}
+/* only the turnable 3D model gets the controls (engine/iso.ts marks its svg .tpg-orbit); flat drawings show none */
+.vc:not(:has(.tpg-orbit)) .vc-stack,
+.vc:not(:has(.tpg-orbit)) .vc-hint {
+  display: none;
+}
+/* hover / keyboard focus: the button's name and what it does, to its left (mouse devices; touch has the labels) */
+@media (hover: hover) and (pointer: fine) {
+  .vc-btn {
+    position: relative;
+  }
+  .vc-btn[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    right: calc(100% + 10px);
+    top: 50%;
+    z-index: 3;
+    width: max-content;
+    max-width: 220px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    font: 500 12px/1.4 var(--f-body);
+    text-align: left;
+    white-space: pre-line;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(4px, -50%);
+    transition:
+      opacity 0.12s ease-out,
+      transform 0.12s ease-out;
+  }
+  .vc-btn[data-tip]:hover::after,
+  .vc-btn[data-tip]:focus-visible::after {
+    opacity: 1;
+    transform: translate(0, -50%);
+    transition-delay: 0.2s;
+  }
+}
+.vc-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  color: var(--ink-3);
+  font-size: 11px;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.vc-hint.gone {
+  opacity: 0;
+}
+/* full screen: the browser's own (:fullscreen) or, where it can't, an overlay covering the page */
+.vc-full {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+}
+.vc-full .vc-in {
+  width: 100%;
+}
+.vc.vc-full.vc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-in,
+  .vc-hint {
+    transition: none;
+  }
+}

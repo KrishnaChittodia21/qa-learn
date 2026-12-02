@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { COMPANY_BY_TOPIC, PHASES, TOPICS, TOPIC_BY_ID } from '../content';
@@ -34,12 +34,17 @@ import { CoachTip } from '../components/CoachTip';
 import { NextUp } from '../components/NextUp';
 import { TAB_META, loopTabs, stepProgress, tabLabel, type TabId } from '../lib/studyLoop';
 import { celebrate } from '../lib/celebrate';
+import { hasPlayground } from '../playground/registry';
 import { ArrowRight, BookOpen, ChevronDown, Footprints, Lightbulb, Play, PlayCircle, RotateCcw, Zap } from 'lucide-react';
 
-const TAB_IDS: TabId[] = ['learn', 'code', 'interview', 'envelope', 'cheat', 'exam', 'company'];
+const TAB_IDS: TabId[] = ['learn', 'playground', 'code', 'interview', 'envelope', 'cheat', 'exam', 'company'];
+
+// the 3D playground engine (GSAP + canvas) and the topic's model load only when the Playground tab opens
+const Playground = lazy(() => import('../playground/Playground'));
 
 const FOOTER_LEAD: Record<TabId, string> = {
   learn: 'Finished reading?',
+  playground: 'Played with the model?',
   code: 'Labs done?',
   interview: 'Rated every question?',
   envelope: 'Drills done?',
@@ -93,7 +98,7 @@ export default function TopicPage() {
       </div>
     );
   }
-  const tab = TAB_IDS.find((t) => t === params.get('tab')) ?? 'learn';
+  const tab = TAB_IDS.find((t) => t === params.get('tab') && (t !== 'playground' || hasPlayground(topic.id))) ?? 'learn';
   const idx = TOPICS.findIndex((t) => t.id === topic.id);
   const prev = TOPICS[idx - 1];
   const next = TOPICS[idx + 1];
@@ -137,6 +142,11 @@ export default function TopicPage() {
           <LearnTab topic={topic} onSelect={selectTab} locks={locks} />
         ) : (
           <div className="tp-body" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+            {tab === 'playground' && (
+              <Suspense fallback={<div className="viz-loading">Loading the 3D playground…</div>}>
+                <Playground topicId={topic.id} topicTitle={topic.title} />
+              </Suspense>
+            )}
             {tab === 'code' && <CodeTab topic={topic} />}
             {tab === 'interview' && (locks.interview ? <StudyLock topic={topic} what="interview questions" /> : <InterviewTab topic={topic} />)}
             {tab === 'envelope' && topic.envelopeQuestions.map((q, i) => <EnvelopeCard key={q.id} q={q} n={i + 1} />)}
@@ -1284,7 +1294,8 @@ class VizErrorBoundary extends Component<{ title: string; children: ReactNode },
 /** "Next up" footer at the end of every tab: the next step of the loop, or the next topic. */
 function TabFooter({ topic, tab, next, onSelect }: { topic: Topic; tab: TabId; next?: Topic; onSelect: (t: TabId) => void }) {
   const loop = loopTabs(topic);
-  const after: TabId | undefined = tab === 'cheat' ? 'exam' : loop[loop.indexOf(tab) + 1];
+  // the extras sit beside the loop: after the Cheat Sheet comes the exam, after the Playground the first practice step
+  const after: TabId | undefined = tab === 'cheat' ? 'exam' : tab === 'playground' ? (loop[1] ?? 'exam') : loop[loop.indexOf(tab) + 1];
   if (after) {
     return <NextUp lead={FOOTER_LEAD[tab]} label={`Next: ${tabLabel(topic, after)}`} onClick={() => onSelect(after)} />;
   }

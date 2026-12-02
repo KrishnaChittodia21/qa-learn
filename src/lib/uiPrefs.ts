@@ -25,6 +25,8 @@ export interface UiPrefs {
   openSections?: Record<string, true>;
   /** the coding problem page's problem bank is folded to a thin rail */
   codingBankCollapsed?: boolean;
+  /** the coding visualiser draws arrays as flat cells (2d) or as 3D blocks (3d) */
+  traceView?: '2d' | '3d';
 }
 
 const KEY = 'qa-learn-ui-v1';

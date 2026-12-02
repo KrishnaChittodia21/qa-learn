@@ -123,5 +123,10 @@ test('the visualiser steps through a wrong solution and shows where it went off'
   // and it says which cells went wrong: here the self-copy left cells 1–3 untouched
   await expect(tv.locator('.tv-why')).toContainText('cell 1 never changed');
   await expect(tv.locator('.tv-why li')).toHaveCount(3);
+  // the 3D view draws the same array as blocks, with the same three cells marked wrong; the choice is kept
+  await tv.getByRole('button', { name: '3D', exact: true }).click();
+  await expect(tv.locator('svg.tv3 .tv3-cell')).toHaveCount(4);
+  await expect(tv.locator('svg.tv3 .tv3-cell.wrong')).toHaveCount(3);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('qa-learn-ui-v1') ?? '{}').traceView)).toBe('3d');
   done();
 });

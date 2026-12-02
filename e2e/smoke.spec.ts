@@ -164,7 +164,7 @@ test('every page has its own Guide me, and "Show me" finds something on the page
   await page.addInitScript(() => localStorage.getItem('qa-learn-ui-v1') || localStorage.setItem('qa-learn-ui-v1', JSON.stringify({ tourSeen: true })));
   const pages: [string, string][] = [
     ['/', 'Dashboard'], ['/syllabus', 'Syllabus'], ['/track', 'Track'], ['/topic/mt-fundamentals?tab=learn', 'Topic'],
-    ['/coding', 'Coding'], ['/roadmap', 'Roadmap'], ['/pw-lab', 'Playwright Lab'], ['/playground', 'Playground'], ['/companies', 'Company questions'],
+    ['/coding', 'Coding'], ['/roadmap', 'Roadmap'], ['/pw-lab', 'Playwright Lab'], ['/playground', 'Scratchpad'], ['/companies', 'Company questions'],
     ['/weak-areas', 'Weak areas'], ['/practice', 'Mistakes drill'], ['/achievements', 'Achievements'], ['/settings', 'Settings'], ['/saved', 'Saved'],
     ['/shorts', 'Shorts'], ['/short/test-pyramid', 'Short'],
   ];

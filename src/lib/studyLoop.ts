@@ -1,11 +1,11 @@
 // The study loop every topic follows, shared by the Study path stepper, the welcome tour,
 // coach tips, the Contents page and the command palette. Tab ids match `?tab=` in URLs.
-import { BookOpen, Building2, ClipboardCheck, Dumbbell, FileText, MessagesSquare, Wrench, type LucideIcon } from 'lucide-react';
+import { BookOpen, Box, Building2, ClipboardCheck, Dumbbell, FileText, MessagesSquare, Wrench, type LucideIcon } from 'lucide-react';
 import type { Topic } from '../types';
 import type { Progress } from './progress';
 import { COMPANY_BY_TOPIC } from '../content';
 
-export type TabId = 'learn' | 'code' | 'interview' | 'envelope' | 'cheat' | 'exam' | 'company';
+export type TabId = 'learn' | 'playground' | 'code' | 'interview' | 'envelope' | 'cheat' | 'exam' | 'company';
 
 export interface TabMeta {
   id: TabId;
@@ -24,6 +24,13 @@ export const TAB_META: Record<TabId, TabMeta> = {
     icon: BookOpen,
     why: 'Read the short sections and play with the animations.',
     tip: 'Read one section at a time and tick “Read” when you finish it. The ✓ marks drive your progress and unlock the exam.',
+  },
+  playground: {
+    id: 'playground',
+    label: 'Playground',
+    icon: Box,
+    why: 'A 3D model of the topic, told in short chapters, with controls to try it yourself.',
+    tip: 'Watch each chapter, then use the controls in the last one. Drag the model to turn it; hover a part to read what it is.',
   },
   code: {
     id: 'code',

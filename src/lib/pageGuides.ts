@@ -108,6 +108,7 @@ const GUIDES: { match: (path: string) => boolean; guide: Guide }[] = [
       intro: 'Each topic is a study loop: learn, practise, then pass the exam.',
       items: [
         ['Learn', 'Short sections with diagrams and animations. Tick “Mark as read” as you finish each one.'],
+        ['Playground', 'On some topics: a 3D model told in short chapters. Drag it to turn it; the last chapter gives you the controls.'],
         ['Labs', '“Improve This” exercises: turn weak tests and buggy code into strong ones.'],
         ['Interview', 'Answer out loud or in writing first, then see the model answer and rate yourself.'],
         ['Drills', 'Worked practice problems, revealed one step at a time.'],
@@ -130,6 +131,7 @@ const GUIDES: { match: (path: string) => boolean; guide: Guide }[] = [
       items: [
         ['Hints', 'One at a time, so you only take the help you need.'],
         ['Run and Submit', 'Run checks the visible tests; Submit adds the hidden ones and marks the problem solved.'],
+        ['Step through', 'After a run, step through your code on one test. The 2D / 3D switch draws arrays as flat cells or as 3D blocks.'],
         ['Reference solution', 'Opens after your own attempt, with the explanation and follow-up questions.'],
       ],
       walk: [
@@ -184,7 +186,7 @@ const GUIDES: { match: (path: string) => boolean; guide: Guide }[] = [
   },
   {
     match: (p) => p === '/playground',
-    guide: { title: 'Playground', intro: 'A scratchpad to run JavaScript and try ideas from the lessons.', items: [['Run', 'Runs your code and shows its output.']], walk: [{ target: '.pg-editor', title: 'Editor', text: 'Write any JavaScript here. It runs in your browser.' }, { target: '.pg-examples', title: 'Examples', text: 'Load a ready-made snippet to start from.' }, { target: '.pg-output', title: 'Output', text: 'console.log output and errors, with line numbers.' }] },
+    guide: { title: 'Scratchpad', intro: 'A place to run JavaScript and try ideas from the lessons.', items: [['Run', 'Runs your code and shows its output.']], walk: [{ target: '.pg-editor', title: 'Editor', text: 'Write any JavaScript here. It runs in your browser.' }, { target: '.pg-examples', title: 'Examples', text: 'Load a ready-made snippet to start from.' }, { target: '.pg-output', title: 'Output', text: 'console.log output and errors, with line numbers.' }] },
   },
   {
     match: (p) => p === '/roadmap',
