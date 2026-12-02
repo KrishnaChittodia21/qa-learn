@@ -362,7 +362,7 @@ function setup(k: Kit) {
         m.pose(t, 0, HOME);
         scene(t);
         play(t, 1.2, SNIPS.timer, printed('PRINTED', '0 MS = AFTER ALL CURRENT CODE', 'amber'));
-        noteAt(k, m, t, 4.2, [slotX(0), TQ + 28, LANE_H], [-40, 110], ['B is ready,', 'but the stack is busy'], 'amber');
+        noteAt(k, m, t, 4.2, [slotX(0), TQ + 28, LANE_H], [20, 110], ['B is ready,', 'but the stack is busy'], 'amber');
       },
       ambient: () => m.float(loop, 4),
     },

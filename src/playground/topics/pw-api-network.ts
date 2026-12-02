@@ -75,7 +75,7 @@ function setup(k: Kit) {
   const rev = (w: Way[]) => [...w].reverse();
 
   /* ---------- the page, on a card above the browser ---------- */
-  const pg = card(k, m, { x: browser.x, y: browser.y, z: browser.H + 215, w: 290, h: 132, face: 'full', centred: true });
+  const pg = card(k, m, { x: browser.x, y: browser.y, z: browser.H + 215, w: 330, h: 132, face: 'full', centred: true });
   txt(k, pg.g, 12, 20, 'MY BOOKINGS', 'tpg-lbl');
   const rowT = [46, 68, 90].map((y) => txt(k, pg.g, 12, y, '', 'tpg-lbl-s'));
   const foot = txt(k, pg.g, 12, 118, '', 'tpg-lbl');

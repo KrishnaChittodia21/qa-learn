@@ -49,7 +49,7 @@ function setup(k: Kit) {
   const toMach = (o: Prism): Way[] => [R(gh), R(o)];
 
   /* ---------- the workflow's steps, on a card above GitHub ---------- */
-  const wf = card(k, m, { x: -280, y: 320, z: 10, w: 236, h: 160, face: 'full', centred: true });
+  const wf = card(k, m, { x: -280, y: 320, z: 10, w: 340, h: 160, face: 'full', centred: true });
   txt(k, wf.g, 12, 20, 'THE JOB’S STEPS', 'tpg-lbl-s');
   const rows = STEPS.map((s, i) => txt(k, wf.g, 12, 44 + i * 20, `○  ${s}`, 'tpg-lbl'));
   const tick = (n: number) =>

@@ -36,7 +36,7 @@ for (const id of MODELS) {
 }
 
 test('a topic without a model has no Playground tab, and ?tab=playground falls back to Learn', async ({ page }) => {
-  const without = 'js-basics';
+  const without = 'qa-behavioral'; // a question bank: not meant to get a model
   expect(MODELS).not.toContain(without);
   await page.goto(`/#/topic/${without}?tab=playground`);
   await expect(page.getByRole('tab', { name: /Learn/ })).toHaveAttribute('aria-selected', 'true');

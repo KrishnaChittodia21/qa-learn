@@ -64,6 +64,7 @@ for (const { t, i, lesson } of LESSONS) {
 }
 
 test('a section without a hand-written lesson gets generated Steps that play to the end', async ({ page }) => {
+  test.setTimeout(60_000); // 1.2 s per step over every step: ~25 s, too close to the 30 s default
   await page.addInitScript(() => localStorage.setItem('qa-learn-ui-v1', JSON.stringify({ tourSeen: true, lessonMode: 'steps' })));
   await page.goto('/#/topic/mt-fundamentals?tab=learn&s=0');
   const box = page.locator('#s-0 .sl');

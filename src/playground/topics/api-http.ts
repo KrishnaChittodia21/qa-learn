@@ -62,16 +62,16 @@ function setup(k: Kit) {
 
   /* ---------- the parts ---------- */
   const plinth = m.floor({ x: 20, y: 0, w: 940, d: 400, label: 'AN API TEST TALKING TO AN API' });
-  const bot = m.box({ x: -330, y: 40, w: 60, d: 40, h: 70, look: 'robot', labelAt: 'side', label: 'API TEST', sub: 'NO BROWSER', tone: 'cyan', spec: 'API TEST: sends a request straight to the API, no browser, then checks the response.' });
-  const api = m.box({ x: 90, y: 40, w: 80, d: 70, h: 100, label: 'API SERVER', sub: 'AUTH · VALIDATION · LOGIC', spec: 'API SERVER: checks who you are, checks the request, runs the logic, and answers with a status, headers and a body.' });
-  const db = m.prism({ x: 380, y: -40, base: cyl(46), h: 70, label: 'DATABASE', sub: 'BOOKINGS', spec: 'DATABASE: where bookings are saved. A good test reads the data back to check the change really happened.' });
-  const TR = { ta: m.trace([[-295, 40], [44, 40]]), ad: m.trace([[136, 40], [380, 40], [380, 8]]) };
+  const bot = m.box({ x: -250, y: 40, w: 60, d: 40, h: 70, look: 'robot', labelAt: 'side', label: 'API TEST', sub: 'NO BROWSER', tone: 'cyan', spec: 'API TEST: sends a request straight to the API, no browser, then checks the response.' });
+  const api = m.box({ x: 90, y: 40, w: 80, d: 70, h: 100, labelAt: 'side', label: 'API SERVER', sub: 'AUTH · VALIDATION · LOGIC', spec: 'API SERVER: checks who you are, checks the request, runs the logic, and answers with a status, headers and a body.' });
+  const db = m.prism({ x: 420, y: -40, base: cyl(46), h: 70, label: 'DATABASE', sub: 'BOOKINGS', spec: 'DATABASE: where bookings are saved. A good test reads the data back to check the change really happened.' });
+  const TR = { ta: m.trace([[-215, 40], [44, 40]]), ad: m.trace([[136, 40], [420, 40], [420, 8]]) };
   const toApi: Way[] = [R(bot), ...m.run(TR.ta), R(api)];
   const toDb: Way[] = [R(api), ...m.run(TR.ad), R(db)];
   const rev = (w: Way[]) => [...w].reverse();
 
   /* ---------- the request card, above the test ---------- */
-  const rq = card(k, m, { x: bot.x, y: bot.y, z: bot.H + 110, w: 300, h: 150, face: 'full', centred: true });
+  const rq = card(k, m, { x: -330, y: 40, z: bot.H + 110, w: 300, h: 150, face: 'full', centred: true });
   txt(k, rq.g, 12, 20, 'THE REQUEST', 'tpg-lbl-s');
   const rqT = [txt(k, rq.g, 12, 48, '', 'tpg-lbl', 'cyan'), ...[72, 92, 116, 136].map((y) => txt(k, rq.g, 12, y, '', 'tpg-lbl-s'))];
   function setReq(r?: Req) {

@@ -50,7 +50,7 @@ function setup(k: Kit) {
   }
 
   /* ---------- the actionability checklist, on a card above the test ---------- */
-  const chk = card(k, m, { x: bot.x, y: bot.y, z: bot.H + 96, w: 200, h: 120, face: 'full', centred: true });
+  const chk = card(k, m, { x: bot.x - 120, y: bot.y + 110, z: bot.H + 110, w: 252, h: 120, face: 'full', centred: true });
   txt(k, chk.g, 12, 20, 'BEFORE A CLICK, IT CHECKS', 'tpg-lbl-s');
   const rows = CHECKS.map((c, i) => txt(k, chk.g, 12, 44 + i * 20, `○  ${c}`, 'tpg-lbl'));
   const tick = (n: number) =>
@@ -135,7 +135,7 @@ function setup(k: Kit) {
         t.add(() => (setPage('off'), leg(toApi, 'blue', 0.5)), 2.4);
         t.add(() => leg(rev(toApi), 'amber', 0.5), 3.6);
         t.add(() => (setPage('start'), m.burst(browser.x, browser.y, browser.H + 40, 'green', 10)), 4.1);
-        noteAt(k, m, t, 4.3, [api.x + 40, api.y + 35, 60], [80, 130], ['the page waits for the API', 'the test has to wait for the page'], 'amber');
+        noteAt(k, m, t, 4.3, [api.x + 40, api.y + 35, 60], [-130, 140], ['the page waits for the API', 'the test has to wait for the page'], 'amber');
       },
     },
     {

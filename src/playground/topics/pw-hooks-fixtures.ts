@@ -308,7 +308,7 @@ function setup(k: Kit) {
           }
         });
         t.add(() => k.readout('WORKER-SCOPED ACCOUNT', '2 SETUPS FOR 6 TESTS', 'ONE PER WORKER · SHARED BY ITS TESTS', 'amber'), 6);
-        noteAt(k, m, t, 6.3, [L[1].acct.x, L[1].acct.y + 20, 70], [40, 150], ['torn down when', 'the worker stops'], 'amber');
+        noteAt(k, m, t, 6.3, [L[1].acct.x, L[1].acct.y + 20, 70], [110, 150], ['torn down when', 'the worker stops'], 'amber');
       },
     },
     {

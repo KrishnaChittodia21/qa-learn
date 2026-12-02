@@ -177,7 +177,7 @@ function setup(k: Kit) {
         scene(t, { parts: true });
         const e = runSet(t, 1.4, SETS.ep, 'gt18');
         t.add(() => k.readout('ONE PER PARTITION', '3 TESTS · ALL PASS', '100% EP COVERAGE · THE BUG IS STILL HIDDEN', 'amber'), e);
-        noteAt(k, m, t, e + 0.2, [X(35), LY, TILE.h + pinH(35)], [-200, -90], ['35 stands for all of 18–60:', '20, 30, 40 would add nothing'], 'cyan');
+        noteAt(k, m, t, e + 0.2, [X(35), LY, TILE.h + pinH(35)], [-150, -90], ['35 stands for all of 18–60:', '20, 30, 40 would add nothing'], 'cyan');
       },
     },
     {

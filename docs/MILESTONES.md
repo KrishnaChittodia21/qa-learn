@@ -547,6 +547,34 @@ were read as reference only).
   **Scratchpad** (same `#/playground` route and saved snippets). Tests: `tests/topic-playground.test.ts`,
   `e2e/playground.spec.ts`, and the auto-wait tab in `e2e/a11y.spec.ts`. Fixes made in SDL's engine are copied over
   by hand.
+- **Five more Playground models (2026-12-02, QA-PG-12 to 16):** `pw-auth-config` (config as control panel, log in
+  every test vs a setup project's storageState reused, workers; times from a small model checked by `console.assert`),
+  `pw-debug-flaky` (one test run again and again: retries mark it flaky, the trace shows the early read, causes, the
+  fix proven with `--repeat-each`; failures come from a seeded random so runs repeat), `pw-pom-data` (a renamed
+  locator: one file to fix per spec without page objects, one in total with them; fixtures; shared vs unique data),
+  `sql-querying` (the lesson's orders table through WHERE, the AND/OR trap, ORDER BY + LIMIT, `= NULL` vs `IS NULL`,
+  COUNT/SUM; results computed and checked against the lesson) and `mt-exploratory-risk` (coupon charters scored
+  likelihood × impact on a 5 × 5 grid, ranked, a charter and a 90-minute session; the per-charter scores are picked to
+  fit the lesson's HIGH / MEDIUM / LOW). 16 of 35 topics now have a model.
+- **Playground polish and five more models (2026-12-02, QA-PG-17 to 21):** a screenshot pass over every chapter of
+  the 16 models (desktop light, first and last chapter dark) fixed overlapping labels, text past card borders and notes
+  cut off at the drawing's edges in 12 of them. New: `pw-actions` (each action's actionability checks and the DOM
+  events it fires; fill gets past an overlay that blocks click; `force: true`), `api-postman` (Restful Booker
+  collection, variable scopes, `pm.test`, chained token and booking id, 403 without the token, Newman with a data
+  file), `mt-agile-release` (the coupon story through refinement, sprint, DoD and a go-with-conditions release; the
+  1× / 5× / 10× / 100× cost of a late bug is illustrative), `js-arrays` (the lesson's cart prices through map,
+  filter, reduce, find, the text-sort trap, slice vs splice; results computed and asserted) and `js-functions`
+  (scopes as terraces, scope-chain lookup and ReferenceError, a closure counter, `var` vs `let` in a loop, a retry
+  callback). 21 of 35 topics now have a model; the six question-bank topics are not meant to get one.
+- **Five more models (2026-12-02, QA-PG-22 to 26):** `js-basics` (typed value blocks, `typeof null`, `==` coercing
+  vs `===`, falsy values through an `if` grate, `+` joining strings; the comparison model is checked against the real
+  operators for all 100 pairs), `js-objects-strings` (names pointing at heap boxes: `=` shares, spread shares nested
+  objects, `structuredClone` copies all; strings never change in place), `js-loops-modules-errors` (for…of vs for…in,
+  break/continue, named vs default imports, try/catch/finally with rethrow, an error bubbling up to fail the test),
+  `mt-fundamentals` (error → defect → failure, defect clusters and a wearing-out suite with illustrative counts, the
+  62^10 coupon field, STLC stations) and `mt-test-artifacts` (the lesson's coupon RTM: coverage gap, orphan case, a
+  requirement at risk, the exit gate). 26 of 35 topics now have a model; `e2e/playground.spec.ts` uses
+  `qa-behavioral` as its topic without one.
 - **3D in the coding visualiser (2026-12-02):** a 2D / 3D switch (`uiPrefs.traceView`) in the step-through panel. 3D
   draws each flat array of up to 16 values as isometric blocks (value-tall bars for small whole numbers), changed cells
   amber, wrong cells on the final return red with the wanted value, index pointers sliding underneath; other values
