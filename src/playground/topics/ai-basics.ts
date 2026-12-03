@@ -215,7 +215,7 @@ function setup(k: Kit) {
         words(t, 0, PROMPT);
         scene(t, tray, model);
         toks.forEach((o, i) => m.raise(t, 1.6 + i * 0.3, o));
-        t.add(() => tag('"List negative tests for checkout"', [-250, BACK, 70], 'blue', 3), 1.2);
+        t.add(() => tag('"List negative tests for checkout"', [-250, BACK, 120], 'blue', 3), 1.2);
         t.add(() => k.readout('PROMPT', `${PROMPT.length}${ES}TOKENS`, 'WORD PIECES, NOT WORDS · ABOUT 4 CHARACTERS EACH', 'blue'), 3.8);
         noteAt(k, m, t, 4.2, top(toks[4], 10), { x: 330, y: 420 }, ['"checkout" became two tokens:', 'check + out'], 'blue');
       },
